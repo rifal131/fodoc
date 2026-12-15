@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import api, { fileSrc } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { isPenggunaFoto } from "@/lib/roles";
 import { X, UserX, Download, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
@@ -80,7 +81,7 @@ export default function PhotoViewer({ photoId, onClose, onNotMyPhoto }) {
     matchByFaceId[m.face_id] = m;
   });
 
-  const isStudent = user?.role === "mahasiswa";
+  const isStudent = isPenggunaFoto(user?.role);
 
   // PRIVASI MAHASISWA: Mahasiswa HANYA boleh melihat kecocokan dirinya sendiri!
   const displayMatches = (data?.matches || []).filter((m) => {
@@ -229,7 +230,7 @@ export default function PhotoViewer({ photoId, onClose, onNotMyPhoto }) {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-[#6E6D6A]">
-                  {isStudent ? "Verifikasi Wajah Anda" : "Mahasiswa Cocok"}
+                  {isStudent ? "Verifikasi Wajah Anda" : "Pengguna Cocok"}
                 </span>
                 <span className="font-mono font-medium text-emerald-700">
                   {isStudent
@@ -251,7 +252,7 @@ export default function PhotoViewer({ photoId, onClose, onNotMyPhoto }) {
 
             <div>
               <div className="font-mono text-[11px] uppercase tracking-wider text-[#8F8E8B] mb-2.5">
-                {isStudent ? "Identitas Anda Terverifikasi" : "Mahasiswa Teridentifikasi"}
+                {isStudent ? "Identitas Anda Terverifikasi" : "Pengguna Teridentifikasi"}
               </div>
               <div className="space-y-2">
                 {displayMatches.map((m) => (

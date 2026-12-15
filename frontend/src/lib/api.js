@@ -1,17 +1,17 @@
 import axios from "axios";
 
 const isBrowser = typeof window !== "undefined";
-const isLocalDev3000 =
-  isBrowser &&
-  window.location.port === "3000" &&
-  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+// Mode dev (start.ps1): frontend di port 3000, backend di port 8000 pada komputer yang sama.
+// Berlaku untuk localhost maupun IP WiFi laptop (misal 192.168.1.5:3000 dibuka dari HP),
+// supaya HP yang satu jaringan otomatis memanggil backend di 192.168.1.5:8000.
+const isLocalDev3000 = isBrowser && window.location.port === "3000";
 
 const ENV_BACKEND_URL = (
   process.env.REACT_APP_BACKEND_URL || "https://thompson-enlarge-ferrari-rest.trycloudflare.com"
 ).trim().replace(/\/+$/, "");
 
 const BACKEND_URL = isLocalDev3000
-  ? "http://localhost:8000"
+  ? `${window.location.protocol}//${window.location.hostname}:8000`
   : ENV_BACKEND_URL || "https://thompson-enlarge-ferrari-rest.trycloudflare.com";
 
 export const API_BASE = `${BACKEND_URL}/api`;

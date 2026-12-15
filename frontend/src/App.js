@@ -9,6 +9,7 @@ import Protected from "@/components/Protected";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
 import Dashboard from "@/pages/Dashboard";
 import Enroll from "@/pages/Enroll";
 import Gallery from "@/pages/Gallery";
@@ -19,6 +20,7 @@ import Admin from "@/pages/Admin";
 import PanitiaDashboard from "@/pages/PanitiaDashboard";
 import VerificationQueue from "@/pages/VerificationQueue";
 import Team from "@/pages/Team";
+import { PENGGUNA_FOTO } from "@/lib/roles";
 
 function HomeRouter() {
   const { loading } = useAuth();
@@ -39,16 +41,17 @@ export default function App() {
               <Route path="/team" element={<Team />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/lupa-password" element={<ForgotPassword />} />
 
-              <Route path="/dashboard" element={<Protected roles={["mahasiswa"]}><Dashboard /></Protected>} />
-              <Route path="/enroll" element={<Protected roles={["mahasiswa"]}><Enroll /></Protected>} />
-              <Route path="/gallery" element={<Protected roles={["mahasiswa"]}><Gallery /></Protected>} />
-              <Route path="/notifications" element={<Protected roles={["mahasiswa"]}><Notifications /></Protected>} />
+              <Route path="/dashboard" element={<Protected roles={PENGGUNA_FOTO}><Dashboard /></Protected>} />
+              <Route path="/enroll" element={<Protected roles={PENGGUNA_FOTO}><Enroll /></Protected>} />
+              <Route path="/gallery" element={<Protected roles={PENGGUNA_FOTO}><Gallery /></Protected>} />
+              <Route path="/notifications" element={<Protected roles={PENGGUNA_FOTO}><Notifications /></Protected>} />
 
               <Route path="/panitia" element={<Protected roles={["panitia", "admin"]}><PanitiaDashboard /></Protected>} />
-              <Route path="/verification" element={<Protected roles={["mahasiswa"]}><VerificationQueue /></Protected>} />
-              <Route path="/events" element={<Protected roles={["mahasiswa", "panitia", "admin"]}><Events /></Protected>} />
-              <Route path="/events/:id" element={<Protected roles={["mahasiswa", "panitia", "admin"]}><EventDetail /></Protected>} />
+              <Route path="/verification" element={<Protected roles={PENGGUNA_FOTO}><VerificationQueue /></Protected>} />
+              <Route path="/events" element={<Protected roles={[...PENGGUNA_FOTO, "panitia", "admin"]}><Events /></Protected>} />
+              <Route path="/events/:id" element={<Protected roles={[...PENGGUNA_FOTO, "panitia", "admin"]}><EventDetail /></Protected>} />
 
               <Route path="/admin" element={<Protected roles={["admin"]}><Admin /></Protected>} />
               <Route path="*" element={<Navigate to="/" replace />} />

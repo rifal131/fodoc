@@ -14,8 +14,11 @@ import {
   Search,
   Plus,
   Building2,
+  Lock,
+  Link2,
 } from "lucide-react";
 import { StackedCard } from "@/components/StackedCard";
+import { isPenggunaFoto } from "@/lib/roles";
 
 export default function Admin() {
   const [stats, setStats] = useState(null);
@@ -25,6 +28,8 @@ export default function Admin() {
   const [pddiktiQuery, setPddiktiQuery] = useState("");
   const [feedbackSummary, setFeedbackSummary] = useState(null);
   const [reprocessing, setReprocessing] = useState(false);
+  const [recogStatus, setRecogStatus] = useState(null);
+  const [syncingRecog, setSyncingRecog] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [busyPanitiaId, setBusyPanitiaId] = useState(null);
   const [savingPddikti, setSavingPddikti] = useState(false);
@@ -38,14 +43,17 @@ export default function Admin() {
     status: "Aktif",
   });
 
+  // Ambang keputusan dikunci di backend (hasil eksperimen tim, sama dengan layanan pengenalan Vikry).
+  // Hanya min_resolusi_foto_px yang dapat diubah Admin.
   const [settings, setSettings] = useState({
     ambang_cocok: 0.55,
     ambang_perlu_cek: 0.40,
-    ambang_selisih: 0.10,
     min_wajah_px: 28,
-    min_wajah_acuan_px: 60,
-    ambang_ketajaman: 15.0,
+    min_wajah_acuan_px: 112,
+    min_kecerahan: 60,
+    ambang_ketajaman: 30.0,
     confidence_deteksi: 0.4639,
+    min_resolusi_foto_px: 2000,
   });
 
   const loadPddikti = async (q = pddiktiQuery) => {
@@ -74,6 +82,31 @@ export default function Admin() {
     } catch {
       toast.error("Gagal memuat data admin dashboard");
     }
+    loadRecogStatus();
+  };
+
+  const loadRecogStatus = async () => {
+    try {
+      const { data } = await api.get("/admin/recog-status", { timeout: 70000 });
+      setRecogStatus(data);
+    } catch {
+      setRecogStatus({ mode: "api", ok: false, error: "Status layanan pengenalan tidak dapat dibaca." });
+    }
+  };
+
+  const handleSyncRecog = async () => {
+    setSyncingRecog(true);
+    try {
+      const { data } = await api.post("/admin/recog-sync", null, { timeout: 300000 });
+      toast.success(
+        `Sinkronisasi selesai: ${data.terkirim} akun terkirim, ${data.dilewati} dilewati, ${data.gagal} gagal.`
+      );
+      loadRecogStatus();
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || err.message);
+    } finally {
+      setSyncingRecog(false);
+    }
   };
 
   useEffect(() => {
@@ -90,15 +123,10 @@ export default function Admin() {
 
   const saveSettings = async (e) => {
     e?.preventDefault();
-    if (Number(settings.ambang_perlu_cek) >= Number(settings.ambang_cocok)) {
-      toast.error("Validasi Gagal: ambang_perlu_cek harus lebih kecil dari ambang_cocok.");
-      return;
-    }
-
     setSavingSettings(true);
     try {
-      await api.put("/admin/settings", settings);
-      toast.success("Konfigurasi ambang batas berhasil disimpan!");
+      await api.put("/admin/settings", { min_resolusi_foto_px: settings.min_resolusi_foto_px });
+      toast.success("Pengaturan unggah berhasil disimpan!");
       loadData();
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || err.message);
@@ -110,7 +138,7 @@ export default function Admin() {
   const handleReprocessDecisions = async () => {
     if (
       !window.confirm(
-        "Jalankan 'Proses Ulang Keputusan'? Sistem akan menghitung ulang status (COCOK, PERLU_CEK, UNKNOWN) pada seluruh wajah dokumentasi yang tersimpan menggunakan ambang terbaru tanpa ekstraksi ulang."
+        "Jalankan 'Proses Ulang Keputusan'? Seluruh foto acara akan dikenali ulang (mode API: dikirim ulang ke layanan pengenalan wajah tim) agar foto pengguna yang baru mendaftar ikut ditemukan. Jawaban Ya/Bukan pengguna tetap dipertahankan."
       )
     ) {
       return;
@@ -119,9 +147,13 @@ export default function Admin() {
     setReprocessing(true);
     try {
       const { data } = await api.post("/admin/reprocess-decisions");
-      toast.success(
-        `Proses ulang selesai! ${data.photos_processed} foto diproses. Hasil: ${data.total_cocok} COCOK, ${data.total_perlu_cek} PERLU_CEK, ${data.total_unknown} UNKNOWN.`
-      );
+      if (data.background) {
+        toast.success(data.message || "Proses ulang berjalan di latar belakang.");
+      } else {
+        toast.success(
+          `Proses ulang selesai! ${data.photos_processed} foto diproses. Hasil: ${data.total_cocok} COCOK, ${data.total_perlu_cek} PERLU_CEK, ${data.total_unknown} UNKNOWN.`
+        );
+      }
       loadData();
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || err.message);
@@ -162,7 +194,7 @@ export default function Admin() {
     setSavingPddikti(true);
     try {
       const { data } = await api.post("/admin/pddikti", pddiktiForm);
-      toast.success(data.message || "Data mahasiswa PDDIKTI disimpan!");
+      toast.success(data.message || "Data mahasiswa disimpan!");
       setPddiktiForm({
         nim: "",
         nama: "",
@@ -206,7 +238,7 @@ export default function Admin() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "template_pddikti_umb.csv";
+    a.download = "template_data_mahasiswa_umb.csv";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -214,7 +246,7 @@ export default function Admin() {
   };
 
   const handleDeletePddikti = async (nim) => {
-    if (!window.confirm(`Hapus data PDDIKTI NIM ${nim}?`)) return;
+    if (!window.confirm(`Hapus data mahasiswa NIM ${nim}?`)) return;
     try {
       await api.delete(`/admin/pddikti/${nim}`);
       toast.success(`Data NIM ${nim} dihapus`);
@@ -259,13 +291,13 @@ export default function Admin() {
       <div className="mb-7 sm:mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="font-mono text-[11px] sm:text-[12px] text-[#8F8E8B] mb-2">
-            Pusat Kontrol Sistem, ACC Panitia &amp; Data PDDIKTI
+            Pusat Kontrol Sistem, ACC Panitia &amp; Data Mahasiswa UMB
           </div>
           <h1 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
             Admin <span className="text-[#8F8E8B]">Dashboard</span>
           </h1>
           <p className="text-[13.5px] sm:text-[14px] text-[#6E6D6A] mt-2">
-            Kelola persetujuan panitia acara, data master PDDIKTI Universitas Mercu Buana, dan konfigurasi sistem.
+            Kelola persetujuan panitia acara, data master mahasiswa Universitas Mercu Buana, dan konfigurasi sistem.
           </p>
         </div>
 
@@ -285,7 +317,7 @@ export default function Admin() {
         <StackedCard accent="ink" category="Total Pengguna" meta="AKUN" bodyClassName="p-3.5 sm:p-5">
           <div className="font-mono text-[26px] sm:text-[32px] font-medium text-[#171717] leading-none">{stats.users_total}</div>
           <div className="text-[10.5px] sm:text-[11px] text-[#8F8E8B] font-mono mt-2">
-            {stats.mahasiswa} Mhs · {stats.panitia} Panitia
+            {stats.mahasiswa} Mhs · {stats.non_mahasiswa ?? 0} Non-Mhs · {stats.panitia} Panitia
           </div>
         </StackedCard>
 
@@ -296,7 +328,7 @@ export default function Admin() {
           <div className="text-[10.5px] sm:text-[11px] text-[#8F8E8B] font-mono mt-2">Perlu tinjauan Admin</div>
         </StackedCard>
 
-        <StackedCard accent="cyan" category="Master PDDIKTI UMB" meta="VERIFIKASI" bodyClassName="p-3.5 sm:p-5">
+        <StackedCard accent="cyan" category="Data Mahasiswa UMB" meta="VERIFIKASI" bodyClassName="p-3.5 sm:p-5">
           <div className="font-mono text-[26px] sm:text-[32px] font-medium text-[#171717] leading-none">
             {stats.pddikti_count ?? pddiktiList.length}
           </div>
@@ -308,7 +340,7 @@ export default function Admin() {
             {stats.faces_cocok ?? stats.matches_total}
           </div>
           <div className="text-[10.5px] sm:text-[11px] text-[#8F8E8B] font-mono mt-2">
-            {stats.enrolled_students} Mhs 3 Pose · {stats.faces_perlu_cek ?? 0} Cek
+            {stats.enrolled_students} Wajah 3 Pose · {stats.faces_perlu_cek ?? 0} Cek
           </div>
         </StackedCard>
       </div>
@@ -403,11 +435,11 @@ export default function Admin() {
         </StackedCard>
       </div>
 
-      {/* DATABASE MASTER PDDIKTI — UNIVERSITAS MERCU BUANA */}
+      {/* DATABASE DATA MAHASISWA — UNIVERSITAS MERCU BUANA */}
       <div className="mb-10 sm:mb-12" data-testid="pddikti-master-section">
         <StackedCard
           accent="cyan"
-          category="Database Master PDDIKTI"
+          category="Database Data Mahasiswa UMB"
           meta="UNIVERSITAS MERCU BUANA"
           bodyClassName="p-4 sm:p-7"
         >
@@ -415,7 +447,7 @@ export default function Admin() {
             <div>
               <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717] flex items-center gap-2">
                 <Building2 className="size-5 text-[#171717] shrink-0" />
-                <span>Data Mahasiswa PDDIKTI (UMB)</span>
+                <span>Data Mahasiswa UMB</span>
               </h2>
               <p className="text-[13px] sm:text-[13.5px] text-[#6E6D6A] mt-1">
                 Hanya mahasiswa dengan NIM, Nama Lengkap, dan Kampus <strong>UNIVERSITAS MERCU BUANA</strong> yang cocok di daftar ini serta email <span className="font-mono text-[#171717]">&lt;NIM&gt;@student.mercubuana.ac.id</span> yang dapat mendaftar &amp; masuk.
@@ -450,10 +482,10 @@ export default function Admin() {
             </div>
           </div>
 
-          {/* Form Tambah 1 Data Mahasiswa PDDIKTI */}
+          {/* Form Tambah 1 Data Mahasiswa */}
           <form onSubmit={handleSavePddikti} className="mb-6 p-4 rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] space-y-3">
             <div className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A]">
-              Tambah / Perbarui Data Mahasiswa PDDIKTI
+              Tambah / Perbarui Data Mahasiswa UMB
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <input
@@ -467,7 +499,7 @@ export default function Admin() {
               <input
                 type="text"
                 required
-                placeholder="Nama Lengkap sesuai PDDIKTI"
+                placeholder="Nama Lengkap sesuai data mahasiswa"
                 value={pddiktiForm.nama}
                 onChange={(e) => setPddiktiForm({ ...pddiktiForm, nama: e.target.value })}
                 className="px-3 py-2 text-[13px]"
@@ -498,7 +530,7 @@ export default function Admin() {
             </div>
           </form>
 
-          {/* Search Bar PDDIKTI */}
+          {/* Search Bar Data Mahasiswa */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
             <div className="relative flex-1 max-w-sm">
               <Search className="size-3.5 text-[#8F8E8B] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -547,7 +579,7 @@ export default function Admin() {
                         type="button"
                         onClick={() => handleDeletePddikti(st.nim)}
                         className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 inline-grid place-items-center cursor-pointer"
-                        title="Hapus data PDDIKTI"
+                        title="Hapus data mahasiswa"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -557,7 +589,7 @@ export default function Admin() {
                 {pddiktiList.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-6 text-center font-mono text-[12px] text-[#8F8E8B]">
-                      Belum ada data mahasiswa PDDIKTI yang cocok.
+                      Belum ada data mahasiswa yang cocok.
                     </td>
                   </tr>
                 )}
@@ -567,80 +599,118 @@ export default function Admin() {
         </StackedCard>
       </div>
 
-      {/* KONFIGURASI AMBANG BATAS */}
+      {/* LAYANAN PENGENALAN WAJAH & AMBANG KEPUTUSAN (DIKUNCI) */}
       <div className="mb-10 sm:mb-12" data-testid="settings-section">
-        <StackedCard accent="purple" category="Koleksi MongoDB · settings" meta="PARAMETER" bodyClassName="p-4 sm:p-8">
+        <StackedCard accent="purple" category="Layanan Pengenalan Wajah Tim" meta="PARAMETER" bodyClassName="p-4 sm:p-8">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6 pb-5 border-b border-black/[0.06]">
             <div>
               <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
-                Konfigurasi Ambang Batas
+                Ambang Keputusan &amp; Koneksi Layanan
               </h2>
               <p className="text-[13px] sm:text-[13.5px] text-[#6E6D6A] mt-1">
-                Ubah ambang secara dinamis tanpa mengubah kode. Klik &quot;Proses Ulang Keputusan&quot; setelah menyimpan.
+                Ambang hasil eksperimen modul deteksi (Harari) dan modul pengenalan (Vikry). Nilai dikunci dan hanya
+                diubah lewat koordinasi tim. Status layanan: accept = COCOK, review = PERLU_CEK, tolak/terlalu_kecil = UNKNOWN.
               </p>
             </div>
 
-            <div className="bg-[#F5F5F2] border border-black/[0.08] text-[#6E6D6A] text-[12px] p-3 rounded-[12px] max-w-sm">
-              <span className="font-medium text-[#171717]">Rekomendasi:</span>{" "}
-              <span className="font-mono text-[#171717]">ambang_cocok ≥ 0.55</span> dan{" "}
-              <span className="font-mono text-[#171717]">ambang_perlu_cek 0.40–0.45</span>.
+            <div
+              className={`text-[12px] p-3 rounded-[12px] max-w-sm border ${
+                recogStatus?.ok === false
+                  ? "bg-red-50 border-red-200 text-red-800"
+                  : "bg-[#F5F5F2] border-black/[0.08] text-[#6E6D6A]"
+              }`}
+              data-testid="recog-status"
+            >
+              <div className="flex items-center gap-1.5 font-medium text-[#171717] mb-1">
+                <Link2 className="size-3.5" />
+                {recogStatus?.mode === "api" ? "Mode API (paket_rifal)" : recogStatus ? "Mode lokal (cadangan)" : "Memeriksa layanan..."}
+              </div>
+              {recogStatus?.mode === "api" && (
+                <div className="font-mono break-all">
+                  {recogStatus.url}
+                  {recogStatus.ok ? (
+                    <>
+                      <div>model: {recogStatus.model} · pengguna: {recogStatus.jumlah_pengguna}</div>
+                      <div>belum sinkron: {recogStatus.belum_sinkron ?? 0} akun</div>
+                    </>
+                  ) : (
+                    <div className="mt-1">{recogStatus.error}</div>
+                  )}
+                </div>
+              )}
+              {recogStatus?.mode === "lokal" && (
+                <div>Isi RECOG_API_URL di backend/.env untuk memakai layanan pengenalan wajah tim.</div>
+              )}
+              {recogStatus?.mode === "api" && (
+                <button
+                  type="button"
+                  onClick={handleSyncRecog}
+                  disabled={syncingRecog || !recogStatus.ok}
+                  data-testid="recog-sync-button"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-[8px] border border-black/15 bg-white px-3 py-1.5 text-[12px] font-medium text-[#171717] disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className={`size-3.5 ${syncingRecog ? "animate-spin" : ""}`} />
+                  {syncingRecog ? "Menyinkronkan..." : "Sinkronkan Pendaftaran"}
+                </button>
+              )}
             </div>
           </div>
 
-          <form onSubmit={saveSettings} className="space-y-6">
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                { key: "ambang_cocok", label: "ambang_cocok", desc: "Skor minimal untuk status COCOK otomatis.", step: "0.01", min: "0.10", max: "0.95" },
-                { key: "ambang_perlu_cek", label: "ambang_perlu_cek", desc: "Batas bawah skor untuk Antrean Verifikasi.", step: "0.01", min: "0.10", max: "0.95" },
-                { key: "ambang_selisih", label: "ambang_selisih (Margin)", desc: "Selisih minimal kandidat top-1 dan top-2.", step: "0.01", min: "0.01", max: "0.50" },
-                { key: "min_wajah_px", label: "min_wajah_px (Acara)", desc: "Ukuran sisi minimal wajah (px) untuk COCOK.", step: "1", min: "14", max: "120", isInt: true },
-                { key: "min_wajah_acuan_px", label: "min_wajah_acuan_px", desc: "Ukuran sisi minimal wajah saat registrasi.", step: "1", min: "30", max: "200", isInt: true },
-                { key: "ambang_ketajaman", label: "ambang_ketajaman", desc: "Batas ketajaman wajah (anti-blur).", step: "0.5", min: "1.0", max: "100.0" },
-                { key: "confidence_deteksi", label: "confidence_deteksi", desc: "Ambang keyakinan deteksi wajah.", step: "0.0001", min: "0.10", max: "0.90" },
-              ].map((f) => (
-                <div key={f.key} className="bg-[#F5F5F2] p-4 rounded-[12px] border border-black/[0.06]">
-                  <label className="block font-mono text-[12px] font-medium text-[#171717] mb-1">
-                    {f.label}
-                  </label>
-                  <p className="text-[11.5px] text-[#8F8E8B] mb-2.5">{f.desc}</p>
-                  <input
-                    type="number"
-                    step={f.step}
-                    min={f.min}
-                    max={f.max}
-                    value={settings[f.key]}
-                    onChange={(e) =>
-                      handleSettingChange(f.key, f.isInt ? parseInt(e.target.value, 10) || 0 : e.target.value)
-                    }
-                    className="w-full px-3 py-2 text-[14px] font-mono font-medium"
-                    required
-                  />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+            {[
+              { key: "ambang_cocok", label: "Ambang accept (COCOK)", desc: "Skor minimal agar foto langsung masuk galeri." },
+              { key: "ambang_perlu_cek", label: "Ambang review (PERLU_CEK)", desc: "Skor minimal untuk ditanyakan ke pengguna." },
+              { key: "min_wajah_px", label: "Sisi wajah foto acara", desc: "Di bawah ini berstatus terlalu_kecil (px).", suffix: " px" },
+              { key: "min_wajah_acuan_px", label: "Sisi wajah pendaftaran", desc: "Sisi terpendek wajah pada foto asli (px).", suffix: " px" },
+              { key: "min_kecerahan", label: "Kecerahan pendaftaran", desc: "Rata-rata intensitas crop wajah (0-255)." },
+              { key: "ambang_ketajaman", label: "Ketajaman pendaftaran", desc: "Variansi Laplacian crop wajah 112x112." },
+              { key: "confidence_deteksi", label: "Keyakinan deteksi", desc: "Ambang aplikasi detektor YOLOv11n-face." },
+            ].map((f) => (
+              <div key={f.key} className="bg-[#F5F5F2] p-4 rounded-[12px] border border-black/[0.06]">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="block font-mono text-[12px] font-medium text-[#171717]">{f.label}</span>
+                  <Lock className="size-3.5 text-[#8F8E8B]" aria-label="dikunci" />
                 </div>
-              ))}
-            </div>
-
-            {Number(settings.ambang_perlu_cek) >= Number(settings.ambang_cocok) && (
-              <div className="flex items-center gap-2 p-3 rounded-[10px] bg-red-50 text-red-700 text-[12.5px] border border-red-200">
-                <AlertTriangle className="size-4 shrink-0" />
-                <span>
-                  Peringatan Validasi: <strong>ambang_perlu_cek</strong> ({settings.ambang_perlu_cek}) harus lebih kecil dari <strong>ambang_cocok</strong> ({settings.ambang_cocok}).
-                </span>
+                <p className="text-[11.5px] text-[#8F8E8B] mb-2.5">{f.desc}</p>
+                <div className="font-mono text-[18px] font-medium text-[#171717]" data-testid={`locked-${f.key}`}>
+                  {settings[f.key]}
+                  {f.suffix || ""}
+                </div>
               </div>
-            )}
+            ))}
+          </div>
+
+          <form onSubmit={saveSettings} className="space-y-4 pt-5 border-t border-black/[0.06]">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="bg-[#F5F5F2] p-4 rounded-[12px] border border-black/[0.06]">
+                <label className="block font-mono text-[12px] font-medium text-[#171717] mb-1">
+                  min_resolusi_foto_px (Upload)
+                </label>
+                <p className="text-[11.5px] text-[#8F8E8B] mb-2.5">
+                  Sisi terpanjang minimal foto acara. Foto WhatsApp (~1200 px) ditolak. Isi 0 untuk mematikan.
+                </p>
+                <input
+                  type="number"
+                  step="100"
+                  min="0"
+                  max="8000"
+                  value={settings.min_resolusi_foto_px}
+                  onChange={(e) => handleSettingChange("min_resolusi_foto_px", parseInt(e.target.value, 10) || 0)}
+                  className="w-full px-3 py-2 text-[14px] font-mono font-medium"
+                  required
+                />
+              </div>
+            </div>
 
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <button
                 type="submit"
-                disabled={savingSettings || Number(settings.ambang_perlu_cek) >= Number(settings.ambang_cocok)}
+                disabled={savingSettings}
                 data-testid="save-settings-button"
                 className="cta-btn-dark text-[13.5px] px-5 py-2.5 disabled:opacity-50 cursor-pointer"
               >
-                {savingSettings ? "Menyimpan..." : "Simpan Konfigurasi Ambang"}
+                {savingSettings ? "Menyimpan..." : "Simpan Pengaturan Unggah"}
               </button>
-
-              <span className="text-[11.5px] text-[#8F8E8B] font-mono">
-                Setelah menyimpan, klik &quot;Proses Ulang Keputusan&quot; di kanan atas.
-              </span>
             </div>
           </form>
         </StackedCard>
@@ -707,7 +777,7 @@ export default function Admin() {
                     <td className="px-4 sm:px-6 py-3.5 font-medium whitespace-nowrap">{u.name}</td>
                     <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A]">{u.email}</td>
                     <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A] whitespace-nowrap">
-                      {u.nim || u.organization || "—"}
+                      {u.nim || u.organization || u.kategori || "—"}
                     </td>
                     <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
                       {u.role === "panitia" ? (
@@ -724,7 +794,7 @@ export default function Admin() {
                             <CheckCircle2 className="size-3" /> DISETUJUI
                           </span>
                         )
-                      ) : u.role !== "mahasiswa" ? (
+                      ) : !isPenggunaFoto(u.role) ? (
                         <span className="text-[#8F8E8B] font-mono text-[11px]">ADMIN</span>
                       ) : u.needs_re_enrollment ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-mono">
@@ -748,6 +818,7 @@ export default function Admin() {
                         className="px-2.5 py-1 text-[12px] bg-white"
                       >
                         <option value="mahasiswa">Mahasiswa</option>
+                        <option value="non_mahasiswa">Non-Mahasiswa</option>
                         <option value="panitia">Panitia</option>
                         <option value="admin">Admin</option>
                       </select>

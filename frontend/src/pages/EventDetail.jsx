@@ -2,10 +2,40 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import api, { fileSrc, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon } from "lucide-react";
+import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import PhotoViewer from "@/components/PhotoViewer";
 import { StackedCard } from "@/components/StackedCard";
+
+const DEFAULT_MIN_RES = 2000;
+
+// Baca lebar x tinggi foto di browser untuk cek kualitas sebelum diunggah.
+// Mengembalikan null jika browser tidak bisa membaca (misal HEIC); server tetap memvalidasi.
+async function readImageSize(file) {
+  try {
+    if (typeof createImageBitmap === "function") {
+      const bmp = await createImageBitmap(file);
+      const size = { width: bmp.width, height: bmp.height };
+      if (bmp.close) bmp.close();
+      return size;
+    }
+  } catch {
+    // lanjut ke cara kedua
+  }
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      resolve(null);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+}
 
 export default function EventDetail() {
   const { id } = useParams();
@@ -13,6 +43,9 @@ export default function EventDetail() {
   const [event, setEvent] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [minRes, setMinRes] = useState(DEFAULT_MIN_RES);
+  const [rejectedFiles, setRejectedFiles] = useState([]);
   const [selected, setSelected] = useState(null);
   const [filter, setFilter] = useState("all");
   const pollRef = useRef(null);
@@ -32,6 +65,17 @@ export default function EventDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // Aturan kualitas upload dari server (bisa diubah Admin di Konfigurasi Sistem)
+  useEffect(() => {
+    if (!canUpload) return;
+    api
+      .get("/upload/rules")
+      .then(({ data }) => {
+        if (typeof data?.min_resolusi_foto_px === "number") setMinRes(data.min_resolusi_foto_px);
+      })
+      .catch(() => {});
+  }, [canUpload]);
+
   // Hanya polling ketika masih ada foto berstatus antrean / diproses agar hemat jaringan di HP
   const hasPending = photos.some((p) => p.status === "queued" || p.status === "processing");
   useEffect(() => {
@@ -43,22 +87,61 @@ export default function EventDetail() {
     return () => clearInterval(pollRef.current);
   }, [id, hasPending]);
 
-  const upload = async (files) => {
-    if (!files || files.length === 0) return;
+  // Upload satu per satu: aman untuk HP / data seluler dan tiap foto dapat keterangan sendiri
+  const upload = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
     setUploading(true);
-    try {
-      const fd = new FormData();
-      for (const f of files) fd.append("files", f);
-      const { data } = await api.post(`/events/${id}/photos`, fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      toast.success(`${data.count} foto berhasil diunggah dan masuk antrean pemrosesan`);
-      load();
-    } catch (err) {
-      toast.error(formatApiError(err.response?.data?.detail) || err.message);
-    } finally {
-      setUploading(false);
+    setRejectedFiles([]);
+
+    const rejected = [];
+    const toSend = [];
+
+    // 1. Cek kualitas piksel di browser (sisi terpanjang >= minRes)
+    for (const f of files) {
+      const size = await readImageSize(f);
+      if (size && minRes > 0 && Math.max(size.width, size.height) < minRes) {
+        rejected.push({
+          filename: f.name,
+          reason: `Kualitas piksel di bawah ${minRes} px (foto ini ${size.width}x${size.height} px). Gunakan foto asli, bukan kiriman WhatsApp.`,
+        });
+      } else {
+        toSend.push(f);
+      }
     }
+
+    // 2. Kirim yang lolos, satu foto per request
+    let okCount = 0;
+    setProgress({ done: 0, total: toSend.length });
+    for (let i = 0; i < toSend.length; i++) {
+      const f = toSend[i];
+      try {
+        const fd = new FormData();
+        fd.append("files", f);
+        const { data } = await api.post(`/events/${id}/photos`, fd, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        okCount += data.count || 0;
+        (data.rejected || []).forEach((r) => rejected.push({ filename: r.filename || f.name, reason: r.reason }));
+      } catch (err) {
+        rejected.push({
+          filename: f.name,
+          reason: formatApiError(err.response?.data?.detail) || err.message,
+        });
+      }
+      setProgress({ done: i + 1, total: toSend.length });
+    }
+
+    if (okCount > 0) {
+      toast.success(`${okCount} foto berhasil diunggah dan masuk antrean pemrosesan`);
+      load();
+    }
+    if (rejected.length > 0) {
+      toast.error(`${rejected.length} foto ditolak. Lihat keterangan di bawah area unggah.`);
+      setRejectedFiles(rejected);
+    }
+    setUploading(false);
+    setProgress({ done: 0, total: 0 });
   };
 
   const stats = {
@@ -118,7 +201,11 @@ export default function EventDetail() {
             type="file"
             multiple
             accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => upload(e.target.files)}
+            disabled={uploading}
+            onChange={(e) => {
+              upload(e.target.files);
+              e.target.value = "";
+            }}
             className="hidden"
             data-testid="bulk-upload-input"
           />
@@ -127,13 +214,52 @@ export default function EventDetail() {
               {uploading ? <Loader2 className="size-5 animate-spin" /> : <Upload className="size-5" />}
             </div>
             <div className="text-[14px] sm:text-[15px] font-medium text-[#171717]">
-              {uploading ? "Mengunggah dan memproses foto..." : "Pilih atau Seret Foto Dokumentasi ke Sini"}
+              {uploading
+                ? progress.total > 0
+                  ? `Mengunggah ${progress.done} dari ${progress.total} foto...`
+                  : "Memeriksa kualitas foto..."
+                : "Pilih Foto Dokumentasi"}
             </div>
             <p className="text-[12.5px] sm:text-[13px] text-[#6E6D6A] max-w-md">
-              Mendukung JPG, JPEG, PNG, WebP sekaligus. Foto otomatis diproses dan didistribusikan ke galeri mahasiswa.
+              Mendukung JPG, JPEG, PNG, WebP sekaligus. Foto otomatis diproses dan didistribusikan ke galeri pengguna.
             </p>
+            {minRes > 0 && (
+              <p className="text-[11.5px] sm:text-[12px] font-mono text-amber-800 bg-amber-50 border border-amber-200 rounded-[8px] px-2.5 py-1 mt-1">
+                Minimal {minRes} px (sisi terpanjang). Foto kiriman WhatsApp biasanya ditolak.
+              </p>
+            )}
           </div>
         </label>
+      )}
+
+      {/* Daftar foto yang ditolak karena kualitas */}
+      {canUpload && rejectedFiles.length > 0 && (
+        <div
+          data-testid="upload-rejected-list"
+          className="mb-6 sm:mb-8 rounded-[14px] border border-red-200 bg-red-50/80 p-4 sm:p-5"
+        >
+          <div className="flex items-start justify-between gap-3 mb-2.5">
+            <div className="flex items-center gap-2 text-[13.5px] font-medium text-red-800">
+              <AlertTriangle className="size-4 shrink-0" />
+              {rejectedFiles.length} foto gagal diunggah
+            </div>
+            <button
+              type="button"
+              onClick={() => setRejectedFiles([])}
+              className="size-7 rounded-[8px] grid place-items-center text-red-700 hover:bg-red-100 cursor-pointer"
+              title="Tutup"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+          <ul className="space-y-1.5 text-[12.5px] text-red-800 max-h-60 overflow-y-auto">
+            {rejectedFiles.map((r, i) => (
+              <li key={`${r.filename}-${i}`} className="leading-snug">
+                <span className="font-mono break-all">{r.filename}</span>: {r.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {/* Pipeline Status Counters */}

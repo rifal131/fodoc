@@ -33,7 +33,9 @@ export default function Dashboard() {
       {/* Two-tone Editorial Welcome Header */}
       <div className="mb-7 sm:mb-10">
         <div className="font-mono text-[11px] sm:text-[12px] text-[#8F8E8B] mb-2">
-          Dashboard Mahasiswa · NIM {user?.nim || "-"}
+          {user?.role === "non_mahasiswa"
+            ? `Dashboard Non-Mahasiswa · ${user?.kategori || "Tamu"}`
+            : `Dashboard Mahasiswa · NIM ${user?.nim || "-"}`}
         </div>
         <h1 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717] break-words">
           Selamat datang, <span className="text-[#8F8E8B]">{user?.name}</span>

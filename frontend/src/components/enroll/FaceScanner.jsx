@@ -178,7 +178,7 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
   };
 
   const getSubtext = () => {
-    if (busy) return "Memeriksa resolusi >=60px, ketajaman, kecerahan CIELAB, dan 5 landmark…";
+    if (busy) return "Memeriksa sisi wajah >=112px, kecerahan, ketajaman, dan 5 landmark…";
     if (failed) return errorMessage || "Pastikan wajah cukup terang, tidak buram, dan hanya ada 1 orang di depan kamera.";
     if (done) return "Menyimpan 3 pose profil wajah Anda ke database aman…";
     if (lmStatus === "loading") return "Memuat modul pendeteksi wajah dan arah kepala…";
@@ -186,7 +186,7 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
     if (ui.status === "cooldown") return `Bagus! Sekarang bersiap: ${pose.hint}`;
     if (ui.status === "noface") return "Posisikan wajah Anda tepat di dalam bingkai oval panduan.";
     if (ui.status === "multi") return "Terdeteksi lebih dari satu orang. Pastikan hanya Anda di depan kamera.";
-    if (distanceStatus === "too_far") return "Wajah terlalu jauh (minimal 60 piksel). Majukan wajah agar proporsional di bingkai.";
+    if (distanceStatus === "too_far") return "Wajah terlalu jauh (sisi wajah minimal 112 piksel). Majukan wajah agar proporsional di bingkai.";
     if (distanceStatus === "too_close") return "Wajah terlalu dekat. Mundurkan sedikit agar seluruh fitur wajah muat di bingkai.";
     if (ui.status === "need_blink") return "Deteksi keaktifan (Liveness): Kedipkan mata Anda sekali untuk membuka pose depan.";
     if (ui.status === "adjust") {

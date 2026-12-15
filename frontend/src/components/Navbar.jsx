@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { LogOut, Bell, Menu, X } from "lucide-react";
-import { ExportSourceButton } from "@/components/ExportSourceButton";
 import { useNotifications } from "@/context/NotificationContext";
+import { isPenggunaFoto, roleLabel } from "@/lib/roles";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -64,7 +64,7 @@ export default function Navbar() {
       }`}
     >
       <div className="max-w-[1180px] mx-auto px-4 sm:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
-        {/* FODOC — Foto Dokumentasi Kampus Logo */}
+        {/* FODOC Foto Dokumentasi Logo */}
         <Link
           to="/"
           data-testid="brand-link"
@@ -77,7 +77,7 @@ export default function Navbar() {
         >
           <img
             src="/images/fodoc-logo-full.png"
-            alt="FODOC Foto Dokumentasi Kampus"
+            alt="FODOC Foto Dokumentasi"
             className="h-8 sm:h-10 w-auto object-contain group-hover:scale-[1.03] transition-transform shrink-0"
           />
         </Link>
@@ -161,7 +161,7 @@ export default function Navbar() {
                 </NavLink>
                 <span className={sepClass}>|</span>
 
-                {user.role === "mahasiswa" && (
+                {isPenggunaFoto(user.role) && (
                   <>
                     <NavLink to="/dashboard" className={linkClass} data-testid="nav-dashboard">
                       Dashboard
@@ -206,9 +206,7 @@ export default function Navbar() {
                 )}
               </nav>
 
-              <ExportSourceButton className="hidden lg:inline-flex" />
-
-              {user.role === "mahasiswa" && (
+              {isPenggunaFoto(user.role) && (
                 <button
                   onClick={() => nav("/notifications")}
                   data-testid="notifications-bell"
@@ -249,7 +247,7 @@ export default function Navbar() {
                       isHeroOverlay ? "text-white/75" : "text-[#8F8E8B]"
                     }`}
                   >
-                    {user.role}
+                    {roleLabel(user.role)}
                   </span>
                 </div>
                 <button
@@ -284,7 +282,7 @@ export default function Navbar() {
               Daftar Akun
             </Link>
           ) : (
-            user.role === "mahasiswa" && (
+            isPenggunaFoto(user.role) && (
               <button
                 onClick={() => nav("/notifications")}
                 className={`relative size-9 rounded-[9px] border grid place-items-center ${
@@ -342,7 +340,7 @@ export default function Navbar() {
               <div className="px-3.5 py-2 mb-2 border-b border-black/[0.06] flex items-center justify-between">
                 <div>
                   <div className="text-sm font-medium text-[#171717]">{user.name}</div>
-                  <div className="font-mono text-[11px] text-[#8F8E8B] uppercase">{user.role}</div>
+                  <div className="font-mono text-[11px] text-[#8F8E8B] uppercase">{roleLabel(user.role)}</div>
                 </div>
               </div>
 
@@ -353,7 +351,7 @@ export default function Navbar() {
                 Tim Kami
               </NavLink>
 
-              {user.role === "mahasiswa" && (
+              {isPenggunaFoto(user.role) && (
                 <>
                   <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className={mobileLinkClass}>
                     Dashboard

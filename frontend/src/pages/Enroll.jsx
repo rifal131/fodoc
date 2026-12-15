@@ -202,13 +202,17 @@ export default function Enroll() {
         }
       }
 
-      await api.post("/auth/enroll-face", fd, {
+      // Mode API: pendaftaran diteruskan ke layanan pengenalan wajah tim (request pertama bisa lebih lama)
+      const { data } = await api.post("/auth/enroll-face", fd, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 90000,
+        timeout: 150000,
       });
 
       await refresh();
       toast.success("Verifikasi 3 pose profil wajah berhasil!");
+      if (data?.recog?.peringatan) {
+        toast.warning(`Catatan layanan pengenalan: ${data.recog.peringatan}`, { duration: 9000 });
+      }
       nav("/");
     } catch (err) {
       const status = err.response?.status;
@@ -374,7 +378,7 @@ export default function Enroll() {
                     <AlertTriangle className="size-5 text-red-600 shrink-0 mt-0.5" />
                     <div className="min-w-0 flex-1">
                       <div className="text-[13.5px] font-semibold text-red-800 mb-1">
-                        Verifikasi Gagal — Silakan Upload Ulang Foto yang Salah
+                        Verifikasi Gagal: Silakan Upload Ulang Foto yang Salah
                       </div>
                       {slotErrorEntries.length > 0 ? (
                         <ul className="space-y-1.5 text-[12.5px] text-red-800/95 leading-relaxed list-disc pl-4">

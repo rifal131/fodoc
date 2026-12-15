@@ -104,13 +104,13 @@ export default function Footer() {
             <div className="flex items-center">
               <img
                 src="/images/fodoc-logo-full.png"
-                alt="FODOC Foto Dokumentasi Kampus"
+                alt="FODOC Foto Dokumentasi"
                 className="h-10 sm:h-12 w-auto object-contain"
               />
             </div>
 
             <h2 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] sm:leading-[1.12] tracking-[-0.025em]">
-              <span className="block text-[#171717]">Foto dokumentasi kampus</span>
+              <span className="block text-[#171717]">Foto dokumentasi</span>
               <span className="block text-[#8F8E8B]">Universitas Mercu Buana</span>
             </h2>
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { formatApiError } from "@/lib/api";
 import { toast } from "sonner";
@@ -9,7 +9,9 @@ import { StackedCard } from "@/components/StackedCard";
 export default function Login() {
   const { login } = useAuth();
   const nav = useNavigate();
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  // Email otomatis terisi setelah berhasil reset kata sandi
+  const [email, setEmail] = useState(location.state?.email || "");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +37,7 @@ export default function Login() {
         <div className="mb-6 sm:mb-8 flex flex-col items-center text-center">
           <img
             src="/images/fodoc-logo-full.png"
-            alt="FODOC Foto Dokumentasi Kampus"
+            alt="FODOC Foto Dokumentasi"
             className="h-12 sm:h-14 w-auto object-contain mb-3"
           />
           <h1 className="text-[26px] sm:text-[30px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
@@ -67,14 +69,24 @@ export default function Login() {
                 className="w-full px-3.5 py-2.5 text-[14px] placeholder:text-[#8F8E8B]"
               />
               <p className="mt-1 text-[11px] text-[#8F8E8B]">
-                Mahasiswa gunakan email <span className="font-mono text-[#52524E]">&lt;NIM&gt;@student.mercubuana.ac.id</span>. Panitia dapat masuk setelah di-ACC Admin.
+                Mahasiswa gunakan email <span className="font-mono text-[#52524E]">&lt;NIM&gt;@student.mercubuana.ac.id</span>. Non-Mahasiswa masuk dengan email yang dipakai saat daftar. Panitia dapat masuk setelah di-ACC Admin.
               </p>
             </div>
 
             <div>
-              <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
-                Kata Sandi
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block">
+                  Kata Sandi
+                </label>
+                <Link
+                  to="/lupa-password"
+                  state={{ email: email.trim().toLowerCase() }}
+                  data-testid="login-forgot-password-link"
+                  className="text-[12px] text-[#171717] font-medium underline underline-offset-4 hover:text-[#6E6D6A]"
+                >
+                  Lupa kata sandi?
+                </Link>
+              </div>
               <input
                 data-testid="login-password-input"
                 type="password"
@@ -107,7 +119,7 @@ export default function Login() {
           </form>
 
           <div className="mt-6 pt-5 border-t border-black/[0.06] text-center text-[13px] text-[#6E6D6A]">
-            Belum memiliki akun mahasiswa?{" "}
+            Belum memiliki akun?{" "}
             <Link to="/register" className="text-[#171717] font-medium underline underline-offset-4 hover:text-[#6E6D6A]">
               Daftar Sekarang
             </Link>

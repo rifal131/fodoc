@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api, { fileSrc } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { isPenggunaFoto } from "@/lib/roles";
 import { toast } from "sonner";
 import { Check, X, AlertTriangle, UserCheck, ImageIcon, Eye } from "lucide-react";
 import PhotoViewer from "@/components/PhotoViewer";
@@ -8,7 +9,7 @@ import { StackedCard } from "@/components/StackedCard";
 
 export default function VerificationQueue() {
   const { user } = useAuth();
-  const isStudent = user?.role === "mahasiswa";
+  const isStudent = isPenggunaFoto(user?.role);
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activePhotoModal, setActivePhotoModal] = useState(null);
@@ -66,7 +67,7 @@ export default function VerificationQueue() {
       <div className="mb-7 sm:mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="font-mono text-[11px] sm:text-[12px] text-[#8F8E8B] mb-2">
-            {isStudent ? "Konfirmasi Mandiri Mahasiswa" : "Panel Evaluasi Admin"}
+            {isStudent ? "Konfirmasi Mandiri" : "Panel Evaluasi Admin"}
           </div>
           <h1 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
             {isStudent ? (
@@ -150,11 +151,6 @@ export default function VerificationQueue() {
                       <span className="rounded-[6px] bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5">
                         Kemiripan {(item.score * 100).toFixed(1)}%
                       </span>
-                      {!isStudent && (
-                        <span className="rounded-[6px] bg-black/[0.04] text-[#6E6D6A] px-2 py-0.5">
-                          Gap {(item.selisih * 100).toFixed(1)}%
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>

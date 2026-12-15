@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import api, { formatApiError } from "@/lib/api";
 import { toast } from "sonner";
@@ -18,15 +18,22 @@ import {
   Mail,
   KeyRound,
   ArrowLeft,
+  UserRound,
+  Tag,
 } from "lucide-react";
 import { StackedCard } from "@/components/StackedCard";
+import { KATEGORI_NON_MAHASISWA } from "@/lib/roles";
 
 const STUDENT_DOMAIN = "student.mercubuana.ac.id";
 
 export default function Register() {
   const { register } = useAuth();
   const nav = useNavigate();
-  const [role, setRole] = useState("mahasiswa"); // "mahasiswa" | "panitia"
+  const [searchParams] = useSearchParams();
+  // /register?tipe=non-mahasiswa langsung membuka tab Non-Mahasiswa (untuk QR code di booth PHKM)
+  const initialRole = searchParams.get("tipe") === "non-mahasiswa" ? "non_mahasiswa" : "mahasiswa";
+  const [role, setRole] = useState(initialRole); // "mahasiswa" | "non_mahasiswa" | "panitia"
+  const [kategori, setKategori] = useState("");
   const [name, setName] = useState("");
   const [nim, setNim] = useState("");
   const [committeeReason, setCommitteeReason] = useState("");
@@ -72,6 +79,7 @@ export default function Register() {
     setNim("");
     setCommitteeReason("");
     setEmail("");
+    setKategori("");
   };
 
   const handleCheckStudentData = async () => {
@@ -161,6 +169,19 @@ export default function Register() {
         setError("Masukkan 6 digit kode verifikasi OTP yang dikirim ke email Anda.");
         return;
       }
+    } else if (role === "non_mahasiswa") {
+      if (name.trim().length < 2) {
+        setError("Nama lengkap wajib diisi.");
+        return;
+      }
+      if (!kategori) {
+        setError("Pilih kategori Anda (Dosen, Alumni, Siswa, Tamu, dan lainnya).");
+        return;
+      }
+      if (password.length < 6) {
+        setError("Kata sandi minimal 6 karakter.");
+        return;
+      }
     } else {
       if (nim.trim().length < 2) {
         setError("Wajib mengisi nama Unit / Organisasi / Kepanitiaan Anda agar Admin dapat memverifikasi.");
@@ -172,12 +193,13 @@ export default function Register() {
     try {
       const res = await register({
         name: name.trim(),
-        nim: role === "mahasiswa" ? cleanNim : nim.trim(),
+        nim: role === "mahasiswa" ? cleanNim : role === "panitia" ? nim.trim() : null,
         committee_reason: role === "panitia" ? committeeReason.trim() : null,
         email: email.trim().toLowerCase(),
         password,
         role,
         otp_code: role === "mahasiswa" ? otpCode.trim() : null,
+        kategori: role === "non_mahasiswa" ? kategori : null,
       });
 
       if (res?.pending_approval) {
@@ -189,7 +211,11 @@ export default function Register() {
         });
         toast.success("Permohonan akun Panitia berhasil dikirim! Menunggu ACC Admin.");
       } else {
-        toast.success("Verifikasi email & pendaftaran berhasil! Lanjutkan verifikasi wajah.");
+        toast.success(
+          role === "non_mahasiswa"
+            ? "Akun berhasil dibuat! Lanjutkan verifikasi profil wajah."
+            : "Verifikasi email & pendaftaran berhasil! Lanjutkan verifikasi wajah."
+        );
         nav("/enroll");
       }
     } catch (err) {
@@ -260,7 +286,7 @@ export default function Register() {
         <div className="mb-5 sm:mb-6 flex flex-col items-center text-center">
           <img
             src="/images/fodoc-logo-full.png"
-            alt="FODOC Foto Dokumentasi Kampus"
+            alt="FODOC Foto Dokumentasi"
             className="h-12 sm:h-14 w-auto object-contain mb-3"
           />
           <h1 className="text-[26px] sm:text-[30px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
@@ -269,45 +295,62 @@ export default function Register() {
           <p className="text-[13.5px] sm:text-[14px] text-[#6E6D6A] mt-1.5">
             {role === "mahasiswa"
               ? "Khusus mahasiswa aktif Universitas Mercu Buana yang terdaftar pada data kampus."
+              : role === "non_mahasiswa"
+              ? "Untuk dosen, tendik, alumni, siswa, tamu, atau mahasiswa yang belum terdata. Tanpa NIM dan OTP."
               : "Ajukan akun Panitia Acara (memerlukan verifikasi & ACC dari Admin)."}
           </p>
         </div>
 
         {/* Cofounder Soft Pill Role Switcher */}
-        <div className="mb-5 grid grid-cols-2 gap-1.5 p-1 bg-black/[0.05] rounded-[12px] border border-black/[0.06]">
+        <div className="mb-5 grid grid-cols-3 gap-1 sm:gap-1.5 p-1 bg-black/[0.05] rounded-[12px] border border-black/[0.06]">
           <button
             type="button"
             onClick={() => handleRoleSwitch("mahasiswa")}
-            className={`flex items-center justify-center gap-2 py-2 px-3 rounded-[9px] text-[13px] transition-all cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-1.5 sm:px-3 rounded-[9px] text-[12px] sm:text-[13px] leading-tight text-center transition-all cursor-pointer ${
               role === "mahasiswa"
                 ? "bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
                 : "text-[#6E6D6A] hover:text-[#171717]"
             }`}
           >
-            <Users className="size-3.5" />
+            <Users className="size-3.5 shrink-0 hidden sm:block" />
             Mahasiswa
           </button>
           <button
             type="button"
+            data-testid="register-role-non-mahasiswa"
+            onClick={() => handleRoleSwitch("non_mahasiswa")}
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-1.5 sm:px-3 rounded-[9px] text-[12px] sm:text-[13px] leading-tight text-center transition-all cursor-pointer ${
+              role === "non_mahasiswa"
+                ? "bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
+                : "text-[#6E6D6A] hover:text-[#171717]"
+            }`}
+          >
+            <UserRound className="size-3.5 shrink-0 hidden sm:block" />
+            Non-Mahasiswa
+          </button>
+          <button
+            type="button"
             onClick={() => handleRoleSwitch("panitia")}
-            className={`flex items-center justify-center gap-2 py-2 px-3 rounded-[9px] text-[13px] transition-all cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-1.5 sm:px-3 rounded-[9px] text-[12px] sm:text-[13px] leading-tight text-center transition-all cursor-pointer ${
               role === "panitia"
                 ? "bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
                 : "text-[#6E6D6A] hover:text-[#171717]"
             }`}
           >
-            <Camera className="size-3.5" />
+            <Camera className="size-3.5 shrink-0 hidden sm:block" />
             Panitia Acara
           </button>
         </div>
 
         <StackedCard
-          accent={role === "mahasiswa" ? "cyan" : "amber"}
+          accent={role === "mahasiswa" ? "cyan" : role === "non_mahasiswa" ? "purple" : "amber"}
           category={
             role === "mahasiswa"
               ? otpStep
                 ? "Verifikasi Kode OTP Email"
                 : "Pendaftaran Mahasiswa UMB"
+              : role === "non_mahasiswa"
+              ? "Pendaftaran Non-Mahasiswa"
               : "Pengajuan Akun Panitia"
           }
           meta={
@@ -315,6 +358,8 @@ export default function Register() {
               ? otpStep
                 ? "LANGKAH 2/2 · OTP"
                 : "LANGKAH 1/2 · DATA"
+              : role === "non_mahasiswa"
+              ? "TANPA OTP"
               : "PERLU ACC ADMIN"
           }
           bodyClassName="p-5 sm:p-7"
@@ -428,6 +473,14 @@ export default function Register() {
                     <span className="font-mono text-[#171717] font-medium">&lt;NIM&gt;@{STUDENT_DOMAIN}</span>, dan memverifikasi kode OTP 6 digit di email.
                   </div>
                 </div>
+              ) : role === "non_mahasiswa" ? (
+                <div className="mb-4 rounded-[11px] bg-[#F5F5F2] border border-black/[0.08] p-3 text-[12px] text-[#52524E] flex items-start gap-2.5 leading-relaxed">
+                  <UserRound className="size-4 text-[#171717] shrink-0 mt-0.5" />
+                  <div>
+                    Cukup isi nama, kategori, email (Gmail atau email lain), dan kata sandi. Setelah daftar, Anda{" "}
+                    <strong className="text-[#171717]">langsung diarahkan ke verifikasi profil wajah</strong> agar foto acara yang memuat wajah Anda bisa ditemukan.
+                  </div>
+                </div>
               ) : (
                 <div className="mb-4 rounded-[11px] bg-amber-50 border border-amber-200 p-3 text-[12px] text-amber-900 flex items-start gap-2.5 leading-relaxed">
                   <AlertTriangle className="size-4 text-amber-700 shrink-0 mt-0.5" />
@@ -440,13 +493,23 @@ export default function Register() {
               <form onSubmit={submit} className="space-y-4">
                 <div>
                   <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
-                    {role === "mahasiswa" ? "Nama Lengkap Mahasiswa" : "Nama Lengkap Penanggung Jawab"}
+                    {role === "mahasiswa"
+                      ? "Nama Lengkap Mahasiswa"
+                      : role === "non_mahasiswa"
+                      ? "Nama Lengkap"
+                      : "Nama Lengkap Penanggung Jawab"}
                   </label>
                   <input
                     data-testid="register-name-input"
                     type="text"
                     required
-                    placeholder={role === "mahasiswa" ? "misal: Nur Rifal" : "misal: Agil Pratama"}
+                    placeholder={
+                      role === "mahasiswa"
+                        ? "misal: Nur Rifal"
+                        : role === "non_mahasiswa"
+                        ? "misal: Dr. Andi Pratama"
+                        : "misal: Agil Pratama"
+                    }
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
@@ -521,6 +584,31 @@ export default function Register() {
                       </div>
                     )}
                   </div>
+                ) : role === "non_mahasiswa" ? (
+                  <div>
+                    <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                      Kategori *
+                    </label>
+                    <div className="relative">
+                      <Tag className="size-4 text-[#8F8E8B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        data-testid="register-kategori-select"
+                        required
+                        value={kategori}
+                        onChange={(e) => setKategori(e.target.value)}
+                        className="w-full pl-10 pr-3.5 py-2.5 text-[14px] bg-white"
+                      >
+                        <option value="" disabled>
+                          Pilih kategori Anda
+                        </option>
+                        {KATEGORI_NON_MAHASISWA.map((k) => (
+                          <option key={k} value={k}>
+                            {k}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 ) : (
                   <>
                     <div>
@@ -555,7 +643,11 @@ export default function Register() {
 
                 <div>
                   <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
-                    {role === "mahasiswa" ? `Email Mahasiswa (@${STUDENT_DOMAIN})` : "Alamat Email Panitia"}
+                    {role === "mahasiswa"
+                      ? `Email Mahasiswa (@${STUDENT_DOMAIN})`
+                      : role === "non_mahasiswa"
+                      ? "Alamat Email (Gmail atau lainnya)"
+                      : "Alamat Email Panitia"}
                   </label>
                   <input
                     data-testid="register-email-input"
@@ -564,6 +656,8 @@ export default function Register() {
                     placeholder={
                       role === "mahasiswa"
                         ? expectedEmail || `41523010007@${STUDENT_DOMAIN}`
+                        : role === "non_mahasiswa"
+                        ? "nama@gmail.com"
                         : "panitia@mercubuana.ac.id"
                     }
                     value={email}
@@ -615,7 +709,11 @@ export default function Register() {
                     <>
                       <Loader2 className="size-4 animate-spin" />
                       <span>
-                        {role === "mahasiswa" ? "Mengirim Kode OTP..." : "Mengirim Permohonan..."}
+                        {role === "mahasiswa"
+                          ? "Mengirim Kode OTP..."
+                          : role === "non_mahasiswa"
+                          ? "Membuat Akun..."
+                          : "Mengirim Permohonan..."}
                       </span>
                     </>
                   ) : (
@@ -626,6 +724,8 @@ export default function Register() {
                       <span>
                         {role === "panitia"
                           ? "Ajukan Akun Panitia (Minta ACC Admin)"
+                          : role === "non_mahasiswa"
+                          ? "Daftar & Lanjut Verifikasi Wajah"
                           : "Kirim Kode OTP ke Email"}
                       </span>
                       <ArrowRight className="size-4" />
@@ -650,6 +750,11 @@ export default function Register() {
               <>
                 <ShieldCheck className="size-3.5 text-emerald-700 shrink-0" />
                 Verifikasi Email OTP 6 Digit · Universitas Mercu Buana
+              </>
+            ) : role === "non_mahasiswa" ? (
+              <>
+                <Camera className="size-3.5 text-[#171717] shrink-0" />
+                Tanpa OTP · Langsung verifikasi profil wajah 3 pose
               </>
             ) : (
               <>

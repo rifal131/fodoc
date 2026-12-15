@@ -11,12 +11,19 @@ Tahapan Pipeline Terintegrasi (Model Terbaru Tim):
 4. Ekstraksi fitur biometrik AdaFace IR-50 WebFace4M (`adaface_ir50_webface4m.onnx`) lewat ONNX Runtime:
    input 112x112 kanal BGR (bukan RGB), normalisasi `(px/255 - 0.5)/0.5`, Flip TTA horizontal -> 512-D L2-normalized.
 5. Cosine similarity (dot product) terhadap template pengguna (rata-rata L2-normalized dari 3 pose pendaftaran).
-6. Keputusan berlapis:
-   - COCOK: skor >= ambang_cocok (0.55), selisih >= ambang_selisih (0.10), sisi >= min_wajah_px (28), ketajaman >= ambang_ketajaman.
-   - PERLU_CEK: ambang_perlu_cek (0.40) <= skor < ambang_cocok, atau wajah kecil/buram/ambigu.
-   - UNKNOWN: selain itu.
-   - Aturan 1 identitas per foto: jika >1 wajah COCOK ke orang sama, skor tertinggi tetap COCOK, lainnya diturunkan jadi PERLU_CEK.
+6. Keputusan per wajah (sama dengan layanan pengenalan Vikry, paket_rifal/recog/layanan.py):
+   - terlalu_kecil: sisi wajah < min_wajah_px (28 px) -> tidak dikenali (UNKNOWN di web).
+   - accept  (COCOK)    : skor >= ambang_cocok (0.55).
+   - review  (PERLU_CEK): ambang_perlu_cek (0.40) <= skor < ambang_cocok.
+   - tolak   (UNKNOWN)  : skor < ambang_perlu_cek.
+   - Satu identitas per foto: bila beberapa wajah menunjuk orang yang sama, wajah dengan skor
+     tertinggi dipertahankan dan wajah lain menjadi tolak (UNKNOWN).
+   - Tidak ada aturan margin/selisih kandidat top-2.
    - Kemiripan >= 0.95 ke foto acuan ditandai kebocoran data.
+
+Catatan: bila env RECOG_API_URL diisi, keputusan foto acara diambil dari layanan REST API tim
+(lihat recog_client.py); modul ini tetap dipakai untuk validasi pose saat pendaftaran wajah
+dan sebagai mode cadangan pengembangan.
 """
 from __future__ import annotations
 
@@ -85,6 +92,16 @@ def get_landmark_model():
             else:
                 _landmark_model = YOLO(w_str)
     return _landmark_model
+
+
+# ------------------------------------------------------- Standar Foto Pendaftaran
+# Disamakan dengan config.py layanan pengenalan Vikry (paket_rifal):
+#   MIN_SISI_ENROLL = 112 px (sisi terpendek kotak wajah pada foto asli)
+#   MIN_KECERAHAN   = 60     (rata-rata intensitas 0-255 crop wajah 112x112)
+#   MIN_KETAJAMAN   = 30.0   (variansi Laplacian crop wajah 112x112)
+MIN_SISI_ENROLL = 112
+MIN_KECERAHAN = 60.0
+MIN_KETAJAMAN = 30.0
 
 
 # ------------------------------------------------------- Utilitas Metrik Citra
@@ -211,21 +228,22 @@ def _crop_with_margin(img: np.ndarray, box: tuple[int, int, int, int], margin: f
 # ------------------------------------------------------- Validasi Registrasi 3-Pose
 def validate_enroll_pose(
     image_bytes: bytes,
-    min_size_px: int = 60,
-    min_l_brightness: float = 0.30,
-    min_sharpness: float = 15.0,
+    min_size_px: int = MIN_SISI_ENROLL,
+    min_brightness: float = MIN_KECERAHAN,
+    min_sharpness: float = MIN_KETAJAMAN,
     conf_detect: float = 0.4639,
     expected_angle: str | None = None,
 ) -> dict[str, Any]:
-    """Pemeriksaan kualitas otomatis & validasi arah pose di backend untuk tiap pose registrasi wajah mahasiswa.
+    """Pemeriksaan kualitas otomatis & validasi arah pose di backend untuk tiap pose registrasi wajah.
 
-    Kriteria:
+    Standar kualitas mengikuti layanan pengenalan Vikry (config.py), arah pose & anti-duplikat
+    adalah tambahan aplikasi web:
     1. Tepat 1 wajah terdeteksi (YOLOv11n-face + saringan.py).
-    2. Sisi wajah >= min_size_px (60 px).
-    3. Kecerahan tidak gelap (rerata kanal L* ternormalisasi >= 0.30).
-    4. Ketajaman variansi Laplacian memenuhi ambang (>= 15.0).
-    5. 5 landmark terdeteksi, arah hadap wajah (yaw) sesuai perintah slot (`front`/`right`/`left`), dan bisa di-align.
-    6. Ekstraksi embedding AdaFace IR-50 512-D L2-normalized + Flip TTA.
+    2. Sisi terpendek kotak wajah pada FOTO ASLI >= min_size_px (112 px).
+    3. 5 landmark terdeteksi, arah hadap wajah (yaw) sesuai perintah slot (`front`/`right`/`left`), dan bisa di-align.
+    4. Kecerahan crop wajah 112x112 (rata-rata abu-abu 0-255) >= min_brightness (60).
+    5. Ketajaman crop wajah 112x112 (variansi Laplacian) >= min_sharpness (30).
+    6. Ekstraksi embedding AdaFace IR-50 512-D L2-normalized + Flip TTA (untuk cek anti-duplikat & konsistensi identitas).
     """
     nparr = np.frombuffer(image_bytes, np.uint8)
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
@@ -235,6 +253,7 @@ def validate_enroll_pose(
     # Perkecil foto resolusi sangat besar (mis. 4000x3000 dari kamera HP) agar deteksi cepat & bebas timeout
     h_img, w_img = img.shape[:2]
     max_dim = max(h_img, w_img)
+    scale = 1.0
     if max_dim > 1280:
         scale = 1280.0 / max_dim
         img = cv2.resize(img, (int(w_img * scale), int(h_img * scale)), interpolation=cv2.INTER_AREA)
@@ -245,8 +264,8 @@ def validate_enroll_pose(
 
     # 1. Pemeriksaan jumlah wajah: harus tepat 1
     if len(faces) == 0:
-        report = analyze_quality(img)
-        if report.mean < min_l_brightness:
+        gray_full = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        if float(gray_full.mean()) < min_brightness:
             return {"ok": False, "error": "Tambah pencahayaan: Wajah tidak terdeteksi karena pencahayaan terlalu gelap."}
         return {"ok": False, "error": "Wajah tidak terdeteksi. Posisikan wajah Anda tepat di depan kamera."}
 
@@ -260,35 +279,21 @@ def validate_enroll_pose(
     lebar = x2 - x1
     tinggi = y2 - y1
     min_side = min(lebar, tinggi)
+    # Ukuran dihitung pada skala foto asli (sama dengan layanan pengenalan yang memeriksa foto asli)
+    min_side_asli = int(round(min_side / scale))
 
-    # 2. Pemeriksaan ukuran wajah (sisi >= 60 px)
-    if min_side < min_size_px:
+    # 2. Pemeriksaan ukuran wajah (sisi >= 112 px pada foto asli)
+    if min_side_asli < min_size_px:
         return {
             "ok": False,
-            "error": f"Dekatkan/jauhkan wajah: Wajah terlalu jauh ({min_side}px). Dekatkan wajah ke kamera (minimal {min_size_px}px).",
+            "error": f"Dekatkan wajah: Wajah terlalu kecil ({min_side_asli}px). Dekatkan wajah ke kamera (sisi wajah minimal {min_size_px}px).",
         }
 
     tight_crop = img[y1:y2, x1:x2]
     if tight_crop.size == 0:
         return {"ok": False, "error": "Potongan area wajah kosong"}
 
-    # 3. Pemeriksaan kecerahan kanal L* CIELAB (>= 0.30)
-    brightness_l = calculate_brightness_l(tight_crop)
-    if brightness_l < min_l_brightness:
-        return {
-            "ok": False,
-            "error": f"Tambah pencahayaan: Foto terlalu gelap (kecerahan {brightness_l:.2f} < {min_l_brightness:.2f}). Pastikan ruangan memiliki cahaya yang cukup.",
-        }
-
-    # 4. Pemeriksaan ketajaman Laplacian (>= 15.0)
-    sharpness = calculate_sharpness(tight_crop)
-    if sharpness < min_sharpness:
-        return {
-            "ok": False,
-            "error": f"Bersihkan lensa kamera: Citra wajah buram atau berbayang (ketajaman {sharpness:.1f} < {min_sharpness:.1f}). Bersihkan lensa kamera dan jangan bergerak.",
-        }
-
-    # 5. Landmark 5-titik dan alignment pada potongan wajah bermargin
+    # 3. Landmark 5-titik dan alignment pada potongan wajah bermargin
     crop_padded, ox, oy = _crop_with_margin(img, (x1, y1, x2, y2), margin=0.15)
     lmk_model = get_landmark_model()
     kp = None
@@ -328,6 +333,21 @@ def validate_enroll_pose(
             "error": "Gagal melakukan penjajaran (alignment) wajah. Pastikan sudut kemiringan kepala wajar.",
         }
 
+    # 4 & 5. Kecerahan dan ketajaman pada crop wajah 112x112 (sama dengan layanan pengenalan Vikry)
+    aligned_gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
+    brightness = float(aligned_gray.mean())
+    if brightness < min_brightness:
+        return {
+            "ok": False,
+            "error": f"Tambah pencahayaan: Foto terlalu gelap (kecerahan {brightness:.0f} < {min_brightness:.0f}). Pastikan ruangan memiliki cahaya yang cukup.",
+        }
+    sharpness = float(cv2.Laplacian(aligned_gray, cv2.CV_64F).var())
+    if sharpness < min_sharpness:
+        return {
+            "ok": False,
+            "error": f"Bersihkan lensa kamera: Citra wajah buram (ketajaman {sharpness:.1f} < {min_sharpness:.1f}). Bersihkan lensa kamera dan jangan bergerak.",
+        }
+
     # 6. Ekstraksi AdaFace IR-50 512-D
     emb, feat_norm = extract_embedding_with_norm(aligned)
 
@@ -338,10 +358,10 @@ def validate_enroll_pose(
         "face_box": [int(x1), int(y1), int(x2), int(y2)],
         "confidence": float(face["confidence"]),
         "sharpness": float(sharpness),
-        "brightness_l": float(brightness_l),
+        "brightness": float(brightness),
         "yaw_ratio": float(round(yaw_ratio, 4)),
         "landmarks": [[round(float(pt[0] + ox), 1), round(float(pt[1] + oy), 1)] for pt in kp],
-        "min_side": int(min_side),
+        "min_side": int(min_side_asli),
     }
 
 
@@ -445,32 +465,29 @@ def process_event_photo(
     }
 
 
-# ------------------------------------------------------- Tahap 5 & 6: Keputusan Berlapis
+# ------------------------------------------------------- Tahap 5 & 6: Keputusan per Wajah
 def evaluate_face_matches(
     faces: list[dict[str, Any]],
     enrolled_students: list[dict[str, Any]],
     settings: dict[str, Any],
 ) -> list[dict[str, Any]]:
-    """Tahap 5 & 6 (Sesuai Spesifikasi AdaFace IR-50 WebFace4M):
-    5. Template pengguna = rata-rata embedding foto pendaftaran, dinormalisasi L2.
-       Skor identitas = dot(emb, template).
-    6. Keputusan berlapis:
-       - COCOK: skor >= ambang_cocok (0.55), selisih >= ambang_selisih (0.10),
-                sisi >= min_wajah_px (28), ketajaman >= ambang_ketajaman.
-       - PERLU_CEK: ambang_perlu_cek (0.40) <= skor < ambang_cocok, atau skor >= ambang_cocok
-                    namun wajah kecil/buram/margin tipis.
-       - UNKNOWN: selain itu.
-       - Aturan 1 identitas per foto: jika >1 wajah COCOK ke orang sama, skor tertinggi tetap COCOK,
-         lainnya diturunkan menjadi PERLU_CEK.
+    """Tahap 5 & 6 (mode cadangan lokal), disamakan dengan layanan pengenalan Vikry:
+    5. Templat pengguna = rata-rata embedding foto pendaftaran, dinormalisasi L2.
+       Skor identitas = dot(emb, templat); kandidat = skor tertinggi.
+    6. Keputusan per wajah:
+       - terlalu_kecil: sisi wajah < min_wajah_px (28)            -> UNKNOWN
+       - accept : skor >= ambang_cocok (0.55)                      -> COCOK
+       - review : ambang_perlu_cek (0.40) <= skor < ambang_cocok   -> PERLU_CEK
+       - tolak  : skor < ambang_perlu_cek                          -> UNKNOWN
+       - Satu identitas per foto: bila beberapa wajah (accept/review) menunjuk orang yang sama,
+         wajah dengan skor tertinggi dipertahankan, wajah lain menjadi tolak (UNKNOWN).
+       - Tidak ada aturan margin/selisih kandidat top-2.
        - Kemiripan >= 0.95 ke salah satu foto acuan ditandai kebocoran data.
     """
     ambang_cocok = float(settings.get("ambang_cocok", 0.55))
     ambang_perlu_cek = float(settings.get("ambang_perlu_cek", 0.40))
-    ambang_selisih = float(settings.get("ambang_selisih", 0.10))
     min_wajah_px = int(settings.get("min_wajah_px", 28))
-    ambang_ketajaman = float(settings.get("ambang_ketajaman", 15.0))
 
-    # Precompute template centroid L2-normalized per mahasiswa (sesuai spec AdaFace)
     prepared_students = []
     for st in enrolled_students:
         templates = st.get("face_embeddings") or ([st["face_embedding"]] if st.get("face_embedding") else [])
@@ -494,7 +511,6 @@ def evaluate_face_matches(
     evaluated_faces: list[dict[str, Any]] = []
 
     for face in faces:
-        emb = np.asarray(face["embedding"], dtype=np.float32)
         min_side = face.get("min_side")
         if min_side is None:
             if face.get("box") and len(face["box"]) == 4:
@@ -502,95 +518,73 @@ def evaluate_face_matches(
                 min_side = min(abs(x2 - x1), abs(y2 - y1))
             else:
                 min_side = min(face.get("width", 50), face.get("height", 50))
-        sharpness = face.get("sharpness")
-        if sharpness is None:
-            sharpness = 30.0
 
-        student_scores: list[dict[str, Any]] = []
+        top1_user_id = top1_name = top1_nim = None
+        top1_score = 0.0
         data_leakage = False
 
-        for st in prepared_students:
-            raw_sims = []
-            for t in st["templates"]:
-                sim_t = cosine_similarity(emb, t)
-                raw_sims.append(sim_t)
-                if sim_t >= 0.95:
-                    data_leakage = True
-
-            # Skor identitas AdaFace: dot(emb, template_centroid_L2)
-            identity_score = cosine_similarity(emb, st["centroid"])
-
-            student_scores.append({
-                "user_id": st["id"],
-                "name": st["name"],
-                "nim": st["nim"],
-                "score": round(identity_score, 4),
-                "raw_sims": [round(s, 4) for s in sorted(raw_sims, reverse=True)],
-            })
-
-        student_scores.sort(key=lambda x: x["score"], reverse=True)
-
-        if student_scores:
-            top1 = student_scores[0]
-            top1_score = top1["score"]
-            top1_user_id = top1["user_id"]
-            top1_name = top1["name"]
-            top1_nim = top1["nim"]
-            top2_score = student_scores[1]["score"] if len(student_scores) > 1 else 0.0
-            selisih = round(top1_score - top2_score, 4)
+        if min_side < min_wajah_px or face.get("embedding") is None or not prepared_students:
+            recog_status = "terlalu_kecil" if min_side < min_wajah_px else "tolak"
         else:
-            top1_score = 0.0
-            top1_user_id = None
-            top1_name = None
-            top1_nim = None
-            top2_score = 0.0
-            selisih = 0.0
+            emb = np.asarray(face["embedding"], dtype=np.float32)
+            best = None
+            for st in prepared_students:
+                for t in st["templates"]:
+                    if cosine_similarity(emb, t) >= 0.95:
+                        data_leakage = True
+                score = round(cosine_similarity(emb, st["centroid"]), 4)
+                if best is None or score > best[0]:
+                    best = (score, st)
+            top1_score = best[0]
+            if top1_score >= ambang_cocok:
+                recog_status = "accept"
+            elif top1_score >= ambang_perlu_cek:
+                recog_status = "review"
+            else:
+                recog_status = "tolak"
+            if recog_status in ("accept", "review"):
+                st = best[1]
+                top1_user_id, top1_name, top1_nim = st["id"], st["name"], st["nim"]
 
-        # Aturan keputusan berlapis
-        is_large_enough = (min_side >= min_wajah_px)
-        is_sharp = (sharpness >= ambang_ketajaman)
-        meets_cocok_score = (top1_score >= ambang_cocok)
-        meets_margin = (selisih >= ambang_selisih)
-
-        if top1_user_id and meets_cocok_score and meets_margin and is_large_enough and is_sharp:
-            status = "COCOK"
-        elif top1_user_id and (
-            (ambang_perlu_cek <= top1_score < ambang_cocok) or
-            (meets_cocok_score and (not is_large_enough or not is_sharp or not meets_margin))
-        ):
-            status = "PERLU_CEK"
-        else:
-            status = "UNKNOWN"
-
-        eval_item = {
+        evaluated_faces.append({
             **face,
             "top1_user_id": top1_user_id,
             "top1_name": top1_name,
             "top1_nim": top1_nim,
             "top1_score": top1_score,
-            "top2_score": top2_score,
-            "selisih": selisih,
-            "status": status,
+            "recog_status": recog_status,
+            "status": RECOG_STATUS_KE_WEB[recog_status],
             "min_side": min_side,
-            "sharpness": sharpness,
             "data_leakage": data_leakage,
-        }
-        evaluated_faces.append(eval_item)
+        })
 
-    # Aturan Satu Identitas per Foto:
-    # Jika dua wajah COCOK ke orang yang sama, simpan yang skornya tertinggi dan turunkan yang lain menjadi PERLU_CEK.
-    seen_cocok_users: dict[str, int] = {}
+    # Satu identitas per foto: pertahankan wajah dengan skor tertinggi, sisanya menjadi tolak.
+    terbaik: dict[str, int] = {}
     for i, ef in enumerate(evaluated_faces):
-        if ef["status"] == "COCOK":
-            uid = ef["top1_user_id"]
-            if uid not in seen_cocok_users:
-                seen_cocok_users[uid] = i
-            else:
-                prev_i = seen_cocok_users[uid]
-                if ef["top1_score"] > evaluated_faces[prev_i]["top1_score"]:
-                    evaluated_faces[prev_i]["status"] = "PERLU_CEK"
-                    seen_cocok_users[uid] = i
-                else:
-                    evaluated_faces[i]["status"] = "PERLU_CEK"
+        uid = ef.get("top1_user_id")
+        if not uid:
+            continue
+        if uid not in terbaik or ef["top1_score"] > evaluated_faces[terbaik[uid]]["top1_score"]:
+            terbaik[uid] = i
+    for i, ef in enumerate(evaluated_faces):
+        uid = ef.get("top1_user_id")
+        if uid and terbaik[uid] != i:
+            ef.update({
+                "recog_status": "tolak",
+                "status": "UNKNOWN",
+                "catatan": f"mirip '{ef.get('top1_name')}', tetapi wajah lain di foto ini lebih mirip",
+                "top1_user_id": None,
+                "top1_name": None,
+                "top1_nim": None,
+            })
 
     return evaluated_faces
+
+
+# Pemetaan status layanan pengenalan -> status aplikasi web
+RECOG_STATUS_KE_WEB = {
+    "accept": "COCOK",
+    "review": "PERLU_CEK",
+    "tolak": "UNKNOWN",
+    "terlalu_kecil": "UNKNOWN",
+}

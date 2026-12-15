@@ -80,17 +80,12 @@ async def reset_database():
         )
         print(f"[+] Akun admin diperbarui dan dibersihkan: {admin_email}")
 
-    # 3. Reset settings ke nilai default standar model terbaru (AdaFace IR-50 + YOLOv11n-face Harari)
+    # 3. Reset settings. Ambang keputusan (0,55 / 0,40, wajah >= 28 px, pendaftaran >= 112 px)
+    #    dikunci di server.py (LOCKED_SETTINGS); yang disimpan di database hanya pengaturan unggah.
     await db.settings.delete_many({})
     now = datetime.now(timezone.utc)
     default_settings = {
-        "ambang_cocok": 0.55,
-        "ambang_perlu_cek": 0.40,
-        "ambang_selisih": 0.10,
-        "min_wajah_px": 28,
-        "min_wajah_acuan_px": 60,
-        "ambang_ketajaman": 15.0,
-        "confidence_deteksi": 0.4639,
+        "min_resolusi_foto_px": 2000,
     }
     for k, v in default_settings.items():
         await db.settings.insert_one({
@@ -99,7 +94,7 @@ async def reset_database():
             "created_at": now,
             "updated_at": now,
         })
-    print(f"[+] Setting ambang di-reset ke default baru: {default_settings}")
+    print(f"[+] Pengaturan unggah di-reset ke default: {default_settings}")
 
     # 3b. Reset koleksi pddikti_students ke data awal bersih Universitas Mercu Buana
     await db.pddikti_students.delete_many({})

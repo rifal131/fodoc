@@ -4,17 +4,18 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { NewPhotoToast } from "@/components/NewPhotoToast";
+import { isPenggunaFoto } from "@/lib/roles";
 
 const POLL_MS = 20000;
 const NotifCtx = createContext({ items: [], unread: 0, reload: () => {} });
 
-// Polls notifications for mahasiswa and pops a toast for each newly-arrived one
+// Polls notifications for mahasiswa & non-mahasiswa and pops a toast for each newly-arrived one
 export function NotificationProvider({ children }) {
   const { user } = useAuth();
   const nav = useNavigate();
   const [items, setItems] = useState([]);
   const seen = useRef(null);
-  const active = user && user.role === "mahasiswa";
+  const active = user && isPenggunaFoto(user.role);
 
   const reload = useCallback(async () => {
     if (typeof document !== "undefined" && document.hidden) return;

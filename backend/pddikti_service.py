@@ -1,8 +1,8 @@
-"""Validasi Identitas Mahasiswa Universitas Mercu Buana & Data Master PDDIKTI.
+"""Validasi Identitas Mahasiswa Universitas Mercu Buana & Data Master Mahasiswa.
 
 Aturan akses mahasiswa FODOC:
 1. Email mahasiswa WAJIB berformat `<NIM>@student.mercubuana.ac.id` (prefix email sama persis dengan NIM).
-2. NIM dan Nama Lengkap WAJIB sesuai dengan data PDDIKTI (koleksi `pddikti_students` di MongoDB,
+2. NIM dan Nama Lengkap WAJIB sesuai dengan data mahasiswa (koleksi `pddikti_students` di MongoDB,
    serta mendukung integrasi opsional ke endpoint Feeder/API resmi lewat env `PDDIKTI_API_URL`).
 3. Perguruan Tinggi / Kampus WAJIB `UNIVERSITAS MERCU BUANA`.
 """
@@ -20,7 +20,7 @@ REQUIRED_CAMPUS = "UNIVERSITAS MERCU BUANA"
 DISALLOWED_STATUSES = {"NON-AKTIF", "NONAKTIF", "DIKELUARKAN", "DROP OUT", "DO", "MENGUNDURKAN DIRI"}
 
 # Data awal contoh mahasiswa Universitas Mercu Buana (hanya di-seed bila koleksi pddikti_students kosong).
-# Admin dapat menambah, mengubah, menghapus, atau mengimpor CSV data PDDIKTI langsung dari Admin Panel.
+# Admin dapat menambah, mengubah, menghapus, atau mengimpor CSV data mahasiswa langsung dari Admin Panel.
 DEFAULT_PDDIKTI_SEED: list[dict[str, str]] = [
     {
         "nim": "41523010007",
@@ -171,7 +171,7 @@ def validate_student_email(email: str, nim: str | None) -> tuple[bool, str | Non
 
 
 def _query_external_pddikti(nim: str) -> dict[str, Any] | None:
-    """Opsional: hubungi endpoint Feeder / API PDDIKTI resmi jika `PDDIKTI_API_URL` dikonfigurasi di .env."""
+    """Opsional: hubungi endpoint Feeder / API data mahasiswa resmi jika `PDDIKTI_API_URL` dikonfigurasi di .env."""
     base_url = (os.environ.get("PDDIKTI_API_URL") or "").strip().rstrip("/")
     if not base_url:
         return None
@@ -209,7 +209,7 @@ def _query_external_pddikti(nim: str) -> dict[str, Any] | None:
 
 
 async def verify_student_pddikti(db, nim: str | None, name: str | None) -> dict[str, Any]:
-    """Cocokkan NIM, Nama Lengkap, dan Kampus (UNIVERSITAS MERCU BUANA) dengan data PDDIKTI."""
+    """Cocokkan NIM, Nama Lengkap, dan Kampus (UNIVERSITAS MERCU BUANA) dengan data mahasiswa."""
     clean_nim = normalize_nim(nim)
     clean_name = normalize_text(name)
 
@@ -218,7 +218,7 @@ async def verify_student_pddikti(db, nim: str | None, name: str | None) -> dict[
     if not clean_name:
         return {"ok": False, "error": "Nama lengkap wajib diisi sesuai data mahasiswa."}
 
-    # 1. Cek database master PDDIKTI lokal (MongoDB) terlebih dahulu
+    # 1. Cek database data mahasiswa lokal (MongoDB) terlebih dahulu
     record = await db.pddikti_students.find_one({"nim": clean_nim})
 
     # 2. Fallback opsional ke endpoint resmi jika dikonfigurasi di .env

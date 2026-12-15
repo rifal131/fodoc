@@ -120,6 +120,55 @@ def send_otp_email(to_email: str, otp_code: str, name: str, expires_minutes: int
     return _send_email(to_email, subject, plain, html)
 
 
+def send_password_reset_email(to_email: str, otp_code: str, name: str, expires_minutes: int = 10) -> dict[str, Any]:
+    """Kirim kode 6 digit untuk mengatur ulang kata sandi (fitur Lupa Kata Sandi)."""
+    subject = f"Kode Reset Kata Sandi FODOC: {otp_code}"
+    plain = (
+        f"Halo {name},\n\n"
+        f"Kami menerima permintaan untuk mengatur ulang kata sandi akun FODOC Anda.\n"
+        f"Masukkan kode berikut di halaman Lupa Kata Sandi:\n\n"
+        f"    {otp_code}\n\n"
+        f"Kode ini berlaku selama {expires_minutes} menit. Jangan bagikan kode ini kepada siapa pun.\n\n"
+        f"Jika Anda tidak meminta reset kata sandi, abaikan email ini. Kata sandi lama Anda tetap aman.\n\n"
+        f"FODOC, Foto Dokumentasi Universitas Mercu Buana"
+    )
+    html = f"""
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; background: #F5F5F2; padding: 24px; border-radius: 16px; color: #171717;">
+      <div style="background: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 28px;">
+        <div style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8F8E8B; margin-bottom: 6px;">
+          FODOC · FOTO DOKUMENTASI
+        </div>
+        <h2 style="margin: 0 0 12px; font-size: 20px; font-weight: 600; color: #171717;">
+          Reset Kata Sandi
+        </h2>
+        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.55; color: #52524E;">
+          Halo <strong>{name}</strong>, gunakan kode 6 digit berikut untuk membuat kata sandi baru akun FODOC Anda:
+        </p>
+        <div style="background: #F5F5F2; border: 1px dashed rgba(0,0,0,0.18); border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 20px;">
+          <span style="font-family: 'Courier New', monospace; font-size: 32px; font-weight: 700; letter-spacing: 0.28em; color: #171717;">
+            {otp_code}
+          </span>
+        </div>
+        <p style="margin: 0; font-size: 12.5px; color: #6E6D6A; line-height: 1.5;">
+          Kode berlaku selama <strong>{expires_minutes} menit</strong>. Jika Anda tidak meminta reset kata sandi, abaikan email ini.
+        </p>
+      </div>
+      <div style="text-align: center; font-size: 11px; color: #8F8E8B; margin-top: 14px;">
+        FODOC · Foto Dokumentasi · Universitas Mercu Buana
+      </div>
+    </div>
+    """
+
+    if not is_smtp_configured():
+        logger.warning("========================================================")
+        logger.warning("[EMAIL DEV MODE - SMTP belum diisi di backend/.env]")
+        logger.warning("KODE RESET PASSWORD untuk %s (%s): %s", name, to_email, otp_code)
+        logger.warning("========================================================")
+        return {"sent": False, "dev_mode": True}
+
+    return _send_email(to_email, subject, plain, html)
+
+
 def send_panitia_request_email_to_admin(
     panitia_name: str,
     panitia_email: str,

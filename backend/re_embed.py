@@ -34,7 +34,7 @@ async def re_embed_students():
             if not img_bytes:
                 continue
             res = validate_enroll_pose(
-                img_bytes, min_size_px=30, min_l_brightness=0.10, min_sharpness=1.0, conf_detect=0.4639
+                img_bytes, min_size_px=30, min_brightness=20.0, min_sharpness=1.0, conf_detect=0.4639
             )
             if res.get("ok"):
                 new_embeddings.append(res["embedding"])
