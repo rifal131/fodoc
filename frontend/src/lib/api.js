@@ -7,12 +7,12 @@ const isBrowser = typeof window !== "undefined";
 const isLocalDev3000 = isBrowser && window.location.port === "3000";
 
 const ENV_BACKEND_URL = (
-  process.env.REACT_APP_BACKEND_URL || "https://thompson-enlarge-ferrari-rest.trycloudflare.com"
+  process.env.REACT_APP_BACKEND_URL || "https://20.205.112.14.sslip.io"
 ).trim().replace(/\/+$/, "");
 
 const BACKEND_URL = isLocalDev3000
   ? `${window.location.protocol}//${window.location.hostname}:8000`
-  : ENV_BACKEND_URL || "https://thompson-enlarge-ferrari-rest.trycloudflare.com";
+  : ENV_BACKEND_URL || "https://20.205.112.14.sslip.io";
 
 export const API_BASE = `${BACKEND_URL}/api`;
 export const UPLOADS_BASE = `${BACKEND_URL}`;
