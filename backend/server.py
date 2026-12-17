@@ -2734,18 +2734,45 @@ async def update_role(user_id: str, payload: UserRoleIn, user: dict = Depends(re
 async def delete_user(user_id: str, user: dict = Depends(require_role("admin"))):
     if user_id == user["id"]:
         raise HTTPException(status_code=400, detail="Tidak dapat menghapus akun sendiri")
-    target = await db.users.find_one({"_id": ObjectId(user_id)})
-    if target and target.get("recog_id") and recog_client.is_enabled():
+    try:
+        oid = ObjectId(user_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="ID akun tidak valid")
+    target = await db.users.find_one({"_id": oid})
+    if not target:
+        raise HTTPException(status_code=404, detail="Akun pengguna tidak ditemukan")
+
+    if target.get("recog_id") and recog_client.is_enabled():
         try:
             await recog_client.hapus(target["recog_id"])
         except RecogError as exc:
             logger.warning("Gagal menghapus templat wajah %s di layanan pengenalan: %s", target["recog_id"], exc)
-    await db.users.delete_one({"_id": ObjectId(user_id)})
+
+    enroll_paths: list[str] = []
+    async for prof in db.user_face_profiles.find({"user_id": user_id}):
+        if prof.get("image_path"):
+            enroll_paths.append(prof["image_path"])
+
+    affected_photo_ids = await db.matches.distinct("photo_id", {"user_id": user_id, "status": "COCOK"})
+
+    await db.users.delete_one({"_id": oid})
     await db.matches.delete_many({"user_id": user_id})
     await db.notifications.delete_many({"user_id": user_id})
     await db.user_face_profiles.delete_many({"user_id": user_id})
     await db.feedback.delete_many({"user_id": user_id})
-    return {"ok": True}
+    if target.get("email"):
+        await db.email_otps.delete_many({"email": target["email"].lower()})
+
+    for pid in affected_photo_ids:
+        cocok_count = await db.matches.count_documents({"photo_id": pid, "status": "COCOK"})
+        await db.photos.update_one({"id": pid}, {"$set": {"match_count": cocok_count}})
+
+    if enroll_paths:
+        await db.files.update_many({"storage_path": {"$in": enroll_paths}}, {"$set": {"is_deleted": True}})
+        for p_path in enroll_paths:
+            await asyncio.to_thread(delete_object, p_path)
+
+    return {"ok": True, "message": f"Akun {target.get('email', user_id)} berhasil dihapus"}
 
 
 @api.get("/")
