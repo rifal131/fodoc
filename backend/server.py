@@ -2421,7 +2421,12 @@ async def reject_panitia(user_id: str, background_tasks: BackgroundTasks, user: 
 
 # ---------- ADMIN: DATABASE DATA MAHASISWA (UNIVERSITAS MERCU BUANA) ----------
 @api.get("/admin/pddikti")
-async def list_pddikti_students(q: Optional[str] = Query(None), user: dict = Depends(require_role("admin"))):
+async def list_pddikti_students(
+    q: Optional[str] = Query(None),
+    limit: int = Query(10000, ge=1, le=50000),
+    skip: int = Query(0, ge=0),
+    user: dict = Depends(require_role("admin")),
+):
     """Daftar data master mahasiswa yang tersimpan di sistem."""
     query: dict[str, Any] = {}
     if q and q.strip():
@@ -2434,7 +2439,7 @@ async def list_pddikti_students(q: Optional[str] = Query(None), user: dict = Dep
                 {"kampus": {"$regex": kw, "$options": "i"}},
             ]
         }
-    cursor = db.pddikti_students.find(query).sort("nim", 1).limit(500)
+    cursor = db.pddikti_students.find(query).sort("nim", 1).skip(skip).limit(limit)
     out = []
     async for d in cursor:
         out.append({
@@ -2492,8 +2497,10 @@ async def import_pddikti_csv(file: UploadFile = File(...), user: dict = Depends(
     if not reader.fieldnames:
         raise HTTPException(status_code=400, detail="Header CSV tidak ditemukan. Gunakan kolom: nim,nama,kampus,prodi,status")
 
+    from pymongo import UpdateOne
+
     now = datetime.now(timezone.utc)
-    imported = 0
+    ops: list[UpdateOne] = []
     skipped = 0
 
     for row in reader:
@@ -2508,22 +2515,27 @@ async def import_pddikti_csv(file: UploadFile = File(...), user: dict = Depends(
             skipped += 1
             continue
 
-        await db.pddikti_students.update_one(
-            {"nim": nim},
-            {
-                "$set": {
-                    "nim": nim,
-                    "nama": nama,
-                    "kampus": kampus,
-                    "prodi": prodi,
-                    "status": status,
-                    "updated_at": now,
+        ops.append(
+            UpdateOne(
+                {"nim": nim},
+                {
+                    "$set": {
+                        "nim": nim,
+                        "nama": nama,
+                        "kampus": kampus,
+                        "prodi": prodi,
+                        "status": status,
+                        "updated_at": now,
+                    },
+                    "$setOnInsert": {"created_at": now},
                 },
-                "$setOnInsert": {"created_at": now},
-            },
-            upsert=True,
+                upsert=True,
+            )
         )
-        imported += 1
+
+    imported = len(ops)
+    for i in range(0, imported, 1000):
+        await db.pddikti_students.bulk_write(ops[i : i + 1000], ordered=False)
 
     return {
         "ok": True,

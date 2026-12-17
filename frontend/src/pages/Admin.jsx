@@ -218,6 +218,7 @@ export default function Admin() {
       fd.append("file", file);
       const { data } = await api.post("/admin/pddikti/import-csv", fd, {
         headers: { "Content-Type": "multipart/form-data" },
+        timeout: 120000,
       });
       toast.success(data.message || "Import CSV berhasil!");
       loadData();
@@ -546,7 +547,7 @@ export default function Admin() {
               />
             </div>
             <span className="font-mono text-[11.5px] text-[#8F8E8B]">
-              Menampilkan {pddiktiList.length} data mahasiswa
+              Menampilkan {pddiktiList.length} dari {stats.pddikti_count ?? pddiktiList.length} data mahasiswa
             </span>
           </div>
 
