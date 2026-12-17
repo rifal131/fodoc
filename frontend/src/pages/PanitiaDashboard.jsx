@@ -72,20 +72,33 @@ export default function PanitiaDashboard() {
         </Link>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
-        {events.slice(0, 6).map((e, i) => (
-          <StackedCard
-            key={e.id}
-            to={`/events/${e.id}`}
-            accent={ACCENTS[i % ACCENTS.length]}
-            category={e.location || "Kampus"}
-            meta={`${e.photo_count} foto`}
-            title={e.name}
-            description={e.description || "Dokumentasi kegiatan kampus terhubung dengan distribusi wajah otomatis."}
-            footerText="Buka album acara"
-          />
-        ))}
-      </div>
+      {events.length === 0 ? (
+        <StackedCard accent="ink" category="Belum Ada Acara" meta="0 acara" bodyClassName="p-10 text-center items-center">
+          <div className="text-[16px] font-medium text-[#171717]">Belum ada acara yang Anda buat</div>
+          <p className="text-[13.5px] text-[#6E6D6A] mt-1 mb-4">
+            Klik tombol Kelola Acara untuk membuat acara dokumentasi pertama Anda.
+          </p>
+          <Link to="/events" className="cta-btn-dark px-4 py-2 text-[13px] inline-flex items-center gap-1.5">
+            <Plus className="size-3.5" />
+            Buat Acara Baru
+          </Link>
+        </StackedCard>
+      ) : (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+          {events.slice(0, 6).map((e, i) => (
+            <StackedCard
+              key={e.id}
+              to={`/events/${e.id}`}
+              accent={ACCENTS[i % ACCENTS.length]}
+              category={e.location || "Kampus"}
+              meta={`${e.photo_count} foto`}
+              title={e.name}
+              description={e.description || "Dokumentasi kegiatan kampus terhubung dengan distribusi wajah otomatis."}
+              footerText="Buka album acara"
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

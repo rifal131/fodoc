@@ -783,9 +783,22 @@ async def serve_file(
     if not token and hdr.startswith("Bearer "):
         token = hdr[7:]
     try:
-        pyjwt.decode(token or "", get_jwt_secret(), algorithms=[JWT_ALGORITHM])
+        jwt_payload = pyjwt.decode(token or "", get_jwt_secret(), algorithms=[JWT_ALGORITHM])
     except pyjwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Not authenticated")
+
+    if jwt_payload.get("role") == "panitia":
+        parts = path.split("/")
+        if len(parts) >= 3 and parts[0] == APP_NAME and parts[1] in ("events", "faces"):
+            try:
+                ev = await db.events.find_one({"_id": ObjectId(parts[2])})
+            except Exception:
+                ev = None
+            if not ev or ev.get("created_by") != jwt_payload.get("sub"):
+                raise HTTPException(status_code=403, detail="Anda tidak memiliki akses ke berkas acara panitia lain.")
+        elif len(parts) >= 2 and parts[0] == APP_NAME and parts[1] == "enrollments":
+            raise HTTPException(status_code=403, detail="Anda tidak memiliki akses ke berkas pendaftaran wajah.")
+
     record = await db.files.find_one({"storage_path": path, "is_deleted": False})
     if not record:
         raise HTTPException(status_code=404, detail="File not found")
@@ -1573,9 +1586,19 @@ async def create_event(payload: EventIn, user: dict = Depends(require_role("pani
     return doc
 
 
+def _check_event_panitia_access(event: dict, user: dict, action: str = "mengakses") -> None:
+    """Pastikan akun panitia hanya bisa mengakses/mengelola acara yang dibuatnya sendiri."""
+    if user.get("role") == "panitia" and event.get("created_by") != user.get("id"):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Anda tidak memiliki akses untuk {action} acara milik panitia lain.",
+        )
+
+
 @api.get("/events")
 async def list_events(user: dict = Depends(get_current_user)):
-    cursor = db.events.find({}).sort("created_at", -1)
+    query = {"created_by": user["id"]} if user.get("role") == "panitia" else {}
+    cursor = db.events.find(query).sort("created_at", -1)
     events = []
     async for e in cursor:
         events.append({
@@ -1584,6 +1607,7 @@ async def list_events(user: dict = Depends(get_current_user)):
             "description": e.get("description", ""),
             "date": e.get("date"),
             "location": e.get("location", ""),
+            "created_by": e.get("created_by", ""),
             "created_by_name": e.get("created_by_name", ""),
             "photo_count": e.get("photo_count", 0),
             "created_at": e["created_at"].isoformat() if isinstance(e.get("created_at"), datetime) else e.get("created_at"),
@@ -1599,12 +1623,14 @@ async def get_event(event_id: str, user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=400, detail="Invalid event id")
     if not e:
         raise HTTPException(status_code=404, detail="Event tidak ditemukan")
+    _check_event_panitia_access(e, user, "melihat")
     return {
         "id": str(e["_id"]),
         "name": e.get("name", ""),
         "description": e.get("description", ""),
         "date": e.get("date"),
         "location": e.get("location", ""),
+        "created_by": e.get("created_by", ""),
         "created_by_name": e.get("created_by_name", ""),
         "photo_count": e.get("photo_count", 0),
     }
@@ -1769,6 +1795,7 @@ async def upload_photos(
         raise HTTPException(status_code=400, detail="Invalid event id")
     if not event:
         raise HTTPException(status_code=404, detail="Event tidak ditemukan")
+    _check_event_panitia_access(event, user, "mengunggah foto ke")
 
     settings = await _get_all_settings()
     min_res_px = int(settings.get("min_resolusi_foto_px", 2000) or 0)
@@ -1834,6 +1861,13 @@ async def upload_photos(
 
 @api.get("/events/{event_id}/photos")
 async def list_event_photos(event_id: str, user: dict = Depends(get_current_user)):
+    try:
+        event = await db.events.find_one({"_id": ObjectId(event_id)})
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid event id")
+    if not event:
+        raise HTTPException(status_code=404, detail="Event tidak ditemukan")
+    _check_event_panitia_access(event, user, "melihat foto")
     cursor = db.photos.find({"event_id": event_id}).sort("created_at", -1)
     results = []
     async for p in cursor:
@@ -1860,6 +1894,14 @@ async def photo_detail(photo_id: str, user: dict = Depends(get_current_user)):
     p = await db.photos.find_one({"id": photo_id})
     if not p:
         raise HTTPException(status_code=404, detail="Photo not found")
+
+    if user.get("role") == "panitia" and p.get("event_id"):
+        try:
+            ev = await db.events.find_one({"_id": ObjectId(p["event_id"])})
+        except Exception:
+            ev = None
+        if not ev or ev.get("created_by") != user.get("id"):
+            raise HTTPException(status_code=403, detail="Anda tidak memiliki akses ke detail foto acara panitia lain.")
 
     is_student = (user.get("role") in PENGGUNA_FOTO)
     query_match = {"photo_id": photo_id}

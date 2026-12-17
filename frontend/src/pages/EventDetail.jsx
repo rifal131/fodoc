@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import api, { fileSrc, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon, X } from "lucide-react";
@@ -48,16 +48,28 @@ export default function EventDetail() {
   const [rejectedFiles, setRejectedFiles] = useState([]);
   const [selected, setSelected] = useState(null);
   const [filter, setFilter] = useState("all");
+  const [accessError, setAccessError] = useState("");
   const pollRef = useRef(null);
-  const canUpload = user?.role === "panitia" || user?.role === "admin";
+  const canUpload =
+    user?.role === "admin" ||
+    (user?.role === "panitia" && Boolean(event) && event.created_by === user?.id);
 
   const load = async () => {
-    const [e, p] = await Promise.all([
-      api.get(`/events/${id}`),
-      api.get(`/events/${id}/photos`),
-    ]);
-    setEvent(e.data);
-    setPhotos(p.data);
+    try {
+      setAccessError("");
+      const [e, p] = await Promise.all([
+        api.get(`/events/${id}`),
+        api.get(`/events/${id}/photos`),
+      ]);
+      setEvent(e.data);
+      setPhotos(p.data);
+    } catch (err) {
+      setEvent(null);
+      setPhotos([]);
+      setAccessError(
+        formatApiError(err.response?.data?.detail) || "Anda tidak memiliki akses ke acara ini."
+      );
+    }
   };
 
   useEffect(() => {
@@ -157,6 +169,21 @@ export default function EventDetail() {
     if (filter === "processing") return p.status === "processing" || p.status === "queued";
     return true;
   });
+
+  if (accessError) {
+    return (
+      <div className="max-w-[1100px] mx-auto px-4 sm:px-8 py-12">
+        <div className="bg-[#FCFCFA] rounded-[16px] border border-red-200 p-8 text-center max-w-lg mx-auto">
+          <AlertTriangle className="size-8 text-red-600 mx-auto mb-3" />
+          <div className="text-[17px] font-medium text-[#171717]">Akses Ditolak</div>
+          <p className="text-[13.5px] text-[#6E6D6A] mt-1.5 mb-5">{accessError}</p>
+          <Link to="/events" className="cta-btn-dark inline-flex items-center px-4 py-2 text-[13px]">
+            Kembali ke Daftar Acara
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-[1100px] mx-auto px-4 sm:px-8 py-7 sm:py-12">
