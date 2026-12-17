@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { fileSrc, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon, X, Trash2 } from "lucide-react";
+import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon, X, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
 import PhotoViewer from "@/components/PhotoViewer";
 import { StackedCard } from "@/components/StackedCard";
@@ -39,6 +39,7 @@ async function readImageSize(file) {
 
 export default function EventDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [event, setEvent] = useState(null);
   const [photos, setPhotos] = useState([]);
@@ -50,9 +51,11 @@ export default function EventDetail() {
   const [filter, setFilter] = useState("all");
   const [accessError, setAccessError] = useState("");
   const [deletingPhotoId, setDeletingPhotoId] = useState(null);
+  const [deletingEvent, setDeletingEvent] = useState(false);
   const pollRef = useRef(null);
+  const isAdmin = user?.role === "admin";
   const canUpload =
-    user?.role === "admin" ||
+    isAdmin ||
     (user?.role === "panitia" && Boolean(event) && event.created_by === user?.id);
 
   const load = async () => {
@@ -177,6 +180,23 @@ export default function EventDetail() {
     }
   };
 
+  const handleDeleteEvent = async () => {
+    if (!event) return;
+    const creatorLabel = event.created_by_name || event.created_by_email || "Panitia";
+    if (!window.confirm(`Hapus acara "${event.name}" (dibuat oleh ${creatorLabel}) beserta seluruh fotonya secara permanen?`)) {
+      return;
+    }
+    setDeletingEvent(true);
+    try {
+      await api.delete(`/events/${id}`);
+      toast.success(`Acara "${event.name}" berhasil dihapus`);
+      navigate("/events");
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Gagal menghapus acara");
+      setDeletingEvent(false);
+    }
+  };
+
   const stats = {
     queued: photos.filter((p) => p.status === "queued").length,
     processing: photos.filter((p) => p.status === "processing").length,
@@ -212,15 +232,38 @@ export default function EventDetail() {
       {event && (
         <div className="mb-6 sm:mb-8">
           <StackedCard accent="green" category="Dokumentasi Acara Kampus" meta={`${photos.length} foto`} bodyClassName="p-4 sm:p-8">
-            <h1 className="text-[24px] sm:text-[36px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717] break-words">
-              {event.name}
-            </h1>
-            {event.description && (
-              <p className="mt-2.5 text-[#6E6D6A] text-[13.5px] sm:text-[14.5px] max-w-2xl leading-relaxed">
-                {event.description}
-              </p>
-            )}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h1 className="text-[24px] sm:text-[36px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717] break-words">
+                  {event.name}
+                </h1>
+                {event.description && (
+                  <p className="mt-2.5 text-[#6E6D6A] text-[13.5px] sm:text-[14.5px] max-w-2xl leading-relaxed">
+                    {event.description}
+                  </p>
+                )}
+              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  disabled={deletingEvent}
+                  onClick={handleDeleteEvent}
+                  data-testid="delete-event-detail-button"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-red-200 bg-red-50 hover:bg-red-600 hover:text-white text-red-700 text-[12.5px] font-medium transition-colors shrink-0 disabled:opacity-50 cursor-pointer self-start"
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>{deletingEvent ? "Menghapus..." : "Hapus Acara"}</span>
+                </button>
+              )}
+            </div>
             <div className="mt-4 sm:mt-5 pt-4 border-t border-black/[0.06] flex flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px] sm:text-[12px] text-[#8F8E8B] font-mono">
+              {isAdmin && (
+                <span className="flex items-center gap-1.5 text-[#171717] font-medium">
+                  <User className="size-3.5 shrink-0 text-[#6E6D6A]" />
+                  Dibuat oleh: {event.created_by_name || "Panitia"}
+                  {event.created_by_email ? ` (${event.created_by_email})` : ""}
+                </span>
+              )}
               {event.location && (
                 <span className="flex items-center gap-1.5">
                   <MapPin className="size-3.5 shrink-0" />

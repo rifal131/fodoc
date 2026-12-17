@@ -1607,21 +1607,47 @@ def _check_event_panitia_access(event: dict, user: dict, action: str = "mengakse
 
 @api.get("/events")
 async def list_events(user: dict = Depends(get_current_user)):
+    is_admin = user.get("role") == "admin"
     query = {"created_by": user["id"]} if user.get("role") == "panitia" else {}
-    cursor = db.events.find(query).sort("created_at", -1)
+    raw_events = await db.events.find(query).sort("created_at", -1).to_list(1000)
+
+    creators_by_id: dict[str, dict] = {}
+    if is_admin and raw_events:
+        creator_oids = []
+        for e in raw_events:
+            cid = e.get("created_by")
+            if cid:
+                try:
+                    creator_oids.append(ObjectId(cid))
+                except Exception:
+                    pass
+        if creator_oids:
+            async for u in db.users.find({"_id": {"$in": creator_oids}}, {"name": 1, "email": 1, "organization": 1, "role": 1}):
+                creators_by_id[str(u["_id"])] = u
+
     events = []
-    async for e in cursor:
-        events.append({
+    for e in raw_events:
+        cid = e.get("created_by", "")
+        item = {
             "id": str(e["_id"]),
             "name": e.get("name", ""),
             "description": e.get("description", ""),
             "date": e.get("date"),
             "location": e.get("location", ""),
-            "created_by": e.get("created_by", ""),
+            "created_by": cid,
             "created_by_name": e.get("created_by_name", ""),
             "photo_count": e.get("photo_count", 0),
             "created_at": e["created_at"].isoformat() if isinstance(e.get("created_at"), datetime) else e.get("created_at"),
-        })
+        }
+        if is_admin:
+            cu = creators_by_id.get(cid)
+            if cu:
+                if not item["created_by_name"]:
+                    item["created_by_name"] = cu.get("name", "")
+                item["created_by_email"] = cu.get("email", "")
+                item["created_by_org"] = cu.get("organization", "")
+                item["created_by_role"] = cu.get("role", "")
+        events.append(item)
     return events
 
 
@@ -1634,29 +1660,63 @@ async def get_event(event_id: str, user: dict = Depends(get_current_user)):
     if not e:
         raise HTTPException(status_code=404, detail="Event tidak ditemukan")
     _check_event_panitia_access(e, user, "melihat")
-    return {
+    cid = e.get("created_by", "")
+    res = {
         "id": str(e["_id"]),
         "name": e.get("name", ""),
         "description": e.get("description", ""),
         "date": e.get("date"),
         "location": e.get("location", ""),
-        "created_by": e.get("created_by", ""),
+        "created_by": cid,
         "created_by_name": e.get("created_by_name", ""),
         "photo_count": e.get("photo_count", 0),
     }
+    if user.get("role") == "admin" and cid:
+        try:
+            cu = await db.users.find_one({"_id": ObjectId(cid)}, {"name": 1, "email": 1, "organization": 1, "role": 1})
+        except Exception:
+            cu = None
+        if cu:
+            if not res["created_by_name"]:
+                res["created_by_name"] = cu.get("name", "")
+            res["created_by_email"] = cu.get("email", "")
+            res["created_by_org"] = cu.get("organization", "")
+            res["created_by_role"] = cu.get("role", "")
+    return res
 
 
 @api.delete("/events/{event_id}")
 async def delete_event(event_id: str, user: dict = Depends(require_role("admin"))):
-    await db.events.delete_one({"_id": ObjectId(event_id)})
+    try:
+        oid = ObjectId(event_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid event id")
+    ev = await db.events.find_one({"_id": oid})
+    if not ev:
+        raise HTTPException(status_code=404, detail="Event tidak ditemukan")
+
+    paths_to_delete: list[str] = []
     photos = db.photos.find({"event_id": event_id})
     async for p in photos:
+        if p.get("stored_filename"):
+            paths_to_delete.append(p["stored_filename"])
+        async for fdoc in db.faces.find({"photo_id": p["id"]}):
+            if fdoc.get("crop_path"):
+                paths_to_delete.append(fdoc["crop_path"])
         await db.faces.delete_many({"photo_id": p["id"]})
         await db.matches.delete_many({"photo_id": p["id"]})
         await db.notifications.delete_many({"photo_id": p["id"]})
         await db.feedback.delete_many({"photo_id": p["id"]})
+
     await db.photos.delete_many({"event_id": event_id})
-    return {"ok": True}
+    await db.events.delete_one({"_id": oid})
+
+    if paths_to_delete:
+        await db.files.update_many({"storage_path": {"$in": paths_to_delete}}, {"$set": {"is_deleted": True}})
+        for p_path in paths_to_delete:
+            await asyncio.to_thread(delete_object, p_path)
+
+    return {"ok": True, "message": "Acara dan seluruh fotonya berhasil dihapus"}
 
 
 # ====================================================================

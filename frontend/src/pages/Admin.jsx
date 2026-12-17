@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api, { formatApiError } from "@/lib/api";
 import { toast } from "sonner";
 import {
@@ -18,6 +19,8 @@ import {
   Link2,
   ChevronLeft,
   ChevronRight,
+  FolderKanban,
+  ExternalLink,
 } from "lucide-react";
 import { StackedCard } from "@/components/StackedCard";
 import { isPenggunaFoto } from "@/lib/roles";
@@ -101,6 +104,10 @@ export default function Admin() {
   const [users, setUsers] = useState([]);
   const [usersPage, setUsersPage] = useState(1);
   const [pendingPanitia, setPendingPanitia] = useState([]);
+  const [eventsList, setEventsList] = useState([]);
+  const [eventsPage, setEventsPage] = useState(1);
+  const [eventsQuery, setEventsQuery] = useState("");
+  const [deletingEventId, setDeletingEventId] = useState(null);
   const [pddiktiList, setPddiktiList] = useState([]);
   const [pddiktiPage, setPddiktiPage] = useState(1);
   const [pddiktiQuery, setPddiktiQuery] = useState("");
@@ -143,13 +150,14 @@ export default function Admin() {
 
   const loadData = async () => {
     try {
-      const [s, cfg, u, fb, pp, pd] = await Promise.all([
+      const [s, cfg, u, fb, pp, pd, evs] = await Promise.all([
         api.get("/admin/stats"),
         api.get("/admin/settings"),
         api.get("/admin/users"),
         api.get("/admin/feedback-summary"),
         api.get("/admin/panitia/pending").catch(() => ({ data: [] })),
         api.get("/admin/pddikti", { params: pddiktiQuery ? { q: pddiktiQuery } : {} }).catch(() => ({ data: [] })),
+        api.get("/events").catch(() => ({ data: [] })),
       ]);
       setStats(s.data);
       if (cfg.data?.settings) setSettings(cfg.data.settings);
@@ -157,6 +165,7 @@ export default function Admin() {
       setFeedbackSummary(fb.data);
       setPendingPanitia(pp.data || []);
       setPddiktiList(pd.data || []);
+      setEventsList(evs.data || []);
     } catch {
       toast.error("Gagal memuat data admin dashboard");
     }
@@ -356,6 +365,23 @@ export default function Admin() {
     }
   };
 
+  const handleDeleteEvent = async (ev) => {
+    const creatorLabel = ev.created_by_name || ev.created_by_email || "Panitia";
+    if (!window.confirm(`Hapus acara "${ev.name}" (dibuat oleh ${creatorLabel}) beserta seluruh fotonya secara permanen?`)) {
+      return;
+    }
+    setDeletingEventId(ev.id);
+    try {
+      await api.delete(`/events/${ev.id}`);
+      toast.success(`Acara "${ev.name}" berhasil dihapus`);
+      loadData();
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Gagal menghapus acara");
+    } finally {
+      setDeletingEventId(null);
+    }
+  };
+
   if (!stats) {
     return (
       <div className="p-16 text-center text-[#8F8E8B] font-mono text-[12px] animate-pulse">
@@ -511,6 +537,141 @@ export default function Admin() {
               ))}
             </div>
           )}
+        </StackedCard>
+      </div>
+
+      {/* PANTAU & KELOLA ACARA (SEMUA PANITIA) */}
+      <div className="mb-10 sm:mb-12" data-testid="admin-events-section">
+        <StackedCard
+          accent="green"
+          category="Moderasi & Pemantauan Acara"
+          meta={`${eventsList.length} ACARA`}
+          bodyClassName="p-4 sm:p-7"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-black/[0.06]">
+            <div>
+              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717] flex items-center gap-2">
+                <FolderKanban className="size-5 text-emerald-700 shrink-0" />
+                <span>Daftar Semua Acara &amp; Pembuatnya</span>
+              </h2>
+              <p className="text-[13px] sm:text-[13.5px] text-[#6E6D6A] mt-1">
+                Pantau acara yang dibuat oleh masing-masing panitia, buka album untuk memeriksa foto, atau hapus acara/foto yang tidak sesuai.
+              </p>
+            </div>
+          </div>
+
+          {(() => {
+            const q = eventsQuery.trim().toLowerCase();
+            const filteredEvents = q
+              ? eventsList.filter((ev) =>
+                  [ev.name, ev.location, ev.created_by_name, ev.created_by_email, ev.created_by_org]
+                    .filter(Boolean)
+                    .some((v) => String(v).toLowerCase().includes(q))
+                )
+              : eventsList;
+            const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE));
+            const safePage = Math.min(eventsPage, totalPages);
+            const pagedEvents = filteredEvents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+            return (
+              <>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
+                  <div className="relative flex-1 max-w-sm">
+                    <Search className="size-3.5 text-[#8F8E8B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Cari nama acara, pembuat, atau email..."
+                      value={eventsQuery}
+                      onChange={(e) => {
+                        setEventsQuery(e.target.value);
+                        setEventsPage(1);
+                      }}
+                      className="w-full pl-9 pr-3 py-2 text-[13px]"
+                    />
+                  </div>
+                  <span className="font-mono text-[11.5px] text-[#8F8E8B]">
+                    Total {filteredEvents.length} acara
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto rounded-[12px] border border-black/[0.08]">
+                  <table className="w-full min-w-[700px] text-left text-[12.5px]">
+                    <thead className="bg-[#F5F5F2] text-[#8F8E8B] border-b border-black/[0.08] font-mono text-[10.5px] uppercase tracking-wider">
+                      <tr>
+                        <th className="px-4 py-2.5 font-medium">Nama Acara</th>
+                        <th className="px-4 py-2.5 font-medium">Dibuat Oleh (Panitia)</th>
+                        <th className="px-4 py-2.5 font-medium">Tanggal / Lokasi</th>
+                        <th className="px-4 py-2.5 font-medium">Foto</th>
+                        <th className="px-4 py-2.5 font-medium text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/[0.06] bg-white">
+                      {pagedEvents.map((ev) => (
+                        <tr key={ev.id} className="hover:bg-[#F5F5F2]/60">
+                          <td className="px-4 py-3 font-medium text-[#171717]">
+                            <div>{ev.name}</div>
+                            {ev.description && (
+                              <div className="text-[11.5px] text-[#6E6D6A] font-normal line-clamp-1">
+                                {ev.description}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-[#171717]">
+                              {ev.created_by_name || "Tidak diketahui"}
+                            </div>
+                            <div className="font-mono text-[11px] text-[#6E6D6A]">
+                              {[ev.created_by_email, ev.created_by_org].filter(Boolean).join(" · ") || "—"}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11.5px] text-[#6E6D6A]">
+                            <div>{ev.date || "—"}</div>
+                            <div className="truncate max-w-[180px]">{ev.location || "—"}</div>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[12px] text-[#171717] whitespace-nowrap">
+                            {ev.photo_count ?? 0} foto
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+                            <Link
+                              to={`/events/${ev.id}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-black/[0.1] bg-white hover:bg-[#F5F5F2] text-[#171717] text-[11.5px] font-medium align-middle"
+                              title="Buka & periksa foto acara"
+                            >
+                              <ExternalLink className="size-3" />
+                              <span>Buka</span>
+                            </Link>
+                            <button
+                              type="button"
+                              disabled={deletingEventId === ev.id}
+                              onClick={() => handleDeleteEvent(ev)}
+                              data-testid={`admin-delete-event-${ev.id}`}
+                              className="size-8 rounded-[8px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 inline-grid place-items-center disabled:opacity-50 cursor-pointer align-middle"
+                              title="Hapus acara beserta fotonya"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {pagedEvents.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="px-4 py-6 text-center font-mono text-[12px] text-[#8F8E8B]">
+                            Belum ada acara yang cocok.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <PaginationBar
+                  page={safePage}
+                  totalItems={filteredEvents.length}
+                  onChange={setEventsPage}
+                />
+              </>
+            );
+          })()}
         </StackedCard>
       </div>
 

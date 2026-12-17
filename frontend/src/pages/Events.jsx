@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import api, { formatApiError } from "@/lib/api";
-import { Calendar, MapPin, Plus, FolderKanban } from "lucide-react";
+import { Calendar, MapPin, Plus, FolderKanban, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { StackedCard } from "@/components/StackedCard";
@@ -12,7 +12,9 @@ export default function Events() {
   const [events, setEvents] = useState([]);
   const [form, setForm] = useState({ name: "", description: "", date: "", location: "" });
   const [open, setOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const canCreate = user?.role === "panitia" || user?.role === "admin";
+  const isAdmin = user?.role === "admin";
 
   const load = async () => {
     const { data } = await api.get("/events");
@@ -33,6 +35,25 @@ export default function Events() {
       load();
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || err.message);
+    }
+  };
+
+  const handleDeleteEvent = async (evObj, eventItem) => {
+    evObj.preventDefault();
+    evObj.stopPropagation();
+    const creatorLabel = eventItem.created_by_name || eventItem.created_by_email || "Panitia";
+    if (!window.confirm(`Hapus acara "${eventItem.name}" (dibuat oleh ${creatorLabel}) beserta seluruh fotonya?`)) {
+      return;
+    }
+    setDeletingId(eventItem.id);
+    try {
+      await api.delete(`/events/${eventItem.id}`);
+      toast.success(`Acara "${eventItem.name}" berhasil dihapus`);
+      setEvents((prev) => prev.filter((item) => item.id !== eventItem.id));
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Gagal menghapus acara");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -163,6 +184,26 @@ export default function Events() {
               footerText="Buka acara"
             >
               <div className="mt-5 pt-4 border-t border-black/[0.06] text-[12px] font-mono text-[#8F8E8B] space-y-1.5">
+                {isAdmin && (
+                  <div className="flex items-center justify-between gap-2 text-[#171717]">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <User className="size-3.5 shrink-0 text-[#6E6D6A]" />
+                      <span className="truncate font-medium">
+                        Dibuat oleh: {e.created_by_name || e.created_by_email || "Panitia"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={deletingId === e.id}
+                      onClick={(evObj) => handleDeleteEvent(evObj, e)}
+                      data-testid={`delete-event-${e.id}`}
+                      title="Hapus acara beserta fotonya"
+                      className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 grid place-items-center shrink-0 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                )}
                 {e.location && (
                   <div className="flex items-center gap-2">
                     <MapPin className="size-3.5 shrink-0" />
