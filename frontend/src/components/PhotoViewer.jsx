@@ -51,25 +51,30 @@ export default function PhotoViewer({ photoId, onClose, onNotMyPhoto }) {
 
   const handleDownload = async () => {
     if (!data?.url) return;
+    const downloadName = data.original_filename || `foto_fodoc_${photoId.slice(0, 8)}.jpg`;
+    const baseSrc = fileSrc(data.url);
+    const sep = baseSrc.includes("?") ? "&" : "?";
+    const downloadUrl = `${baseSrc}${sep}dl=1&filename=${encodeURIComponent(downloadName)}`;
     try {
-      const src = fileSrc(data.url);
-      const res = await fetch(src);
+      const res = await fetch(downloadUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
       const blobUrl = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.download = data.original_filename || `foto_fodoc_${photoId.slice(0, 8)}.jpg`;
+      link.download = downloadName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
       toast.success("Foto resolusi asli berhasil diunduh");
     } catch {
       const link = document.createElement("a");
-      link.href = fileSrc(data.url);
-      link.download = data.original_filename || `foto_fodoc_${photoId.slice(0, 8)}.jpg`;
-      link.target = "_blank";
+      link.href = downloadUrl;
+      link.download = downloadName;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     }
   };
 

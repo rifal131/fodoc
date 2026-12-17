@@ -16,15 +16,93 @@ import {
   Building2,
   Lock,
   Link2,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { StackedCard } from "@/components/StackedCard";
 import { isPenggunaFoto } from "@/lib/roles";
 
+const PAGE_SIZE = 10;
+
+function getPageNumbers(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("...");
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (end < total - 1) pages.push("...");
+  pages.push(total);
+  return pages;
+}
+
+function PaginationBar({ page, totalItems, pageSize = PAGE_SIZE, onChange }) {
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  if (totalItems === 0 || totalPages <= 1) return null;
+  const startItem = (page - 1) * pageSize + 1;
+  const endItem = Math.min(totalItems, page * pageSize);
+  const items = getPageNumbers(page, totalPages);
+
+  return (
+    <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 px-1">
+      <div className="font-mono text-[11.5px] text-[#8F8E8B]">
+        Menampilkan {startItem}–{endItem} dari {totalItems} data (Hal. {page}/{totalPages})
+      </div>
+      <div className="flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onChange(Math.max(1, page - 1))}
+          disabled={page <= 1}
+          aria-label="Halaman sebelumnya"
+          className="h-8 px-2.5 rounded-[8px] border border-black/[0.1] bg-white text-[#171717] hover:bg-[#F5F5F2] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer"
+        >
+          <ChevronLeft className="size-3.5" />
+        </button>
+
+        {items.map((it, idx) =>
+          it === "..." ? (
+            <span key={`dots-${idx}`} className="px-1.5 font-mono text-[12px] text-[#8F8E8B]">
+              …
+            </span>
+          ) : (
+            <button
+              key={it}
+              type="button"
+              onClick={() => onChange(it)}
+              className={`min-w-[32px] h-8 px-2 rounded-[8px] font-mono text-[12px] border transition-colors cursor-pointer ${
+                it === page
+                  ? "bg-[#171717] text-white border-[#171717] font-medium"
+                  : "bg-white text-[#171717] border-black/[0.1] hover:bg-[#F5F5F2]"
+              }`}
+            >
+              {it}
+            </button>
+          )
+        )}
+
+        <button
+          type="button"
+          onClick={() => onChange(Math.min(totalPages, page + 1))}
+          disabled={page >= totalPages}
+          aria-label="Halaman berikutnya"
+          className="h-8 px-2.5 rounded-[8px] border border-black/[0.1] bg-white text-[#171717] hover:bg-[#F5F5F2] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer"
+        >
+          <ChevronRight className="size-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function Admin() {
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
+  const [usersPage, setUsersPage] = useState(1);
   const [pendingPanitia, setPendingPanitia] = useState([]);
   const [pddiktiList, setPddiktiList] = useState([]);
+  const [pddiktiPage, setPddiktiPage] = useState(1);
   const [pddiktiQuery, setPddiktiQuery] = useState("");
   const [feedbackSummary, setFeedbackSummary] = useState(null);
   const [reprocessing, setReprocessing] = useState(false);
@@ -541,6 +619,7 @@ export default function Admin() {
                 value={pddiktiQuery}
                 onChange={(e) => {
                   setPddiktiQuery(e.target.value);
+                  setPddiktiPage(1);
                   loadPddikti(e.target.value);
                 }}
                 className="w-full pl-9 pr-3 py-2 text-[13px]"
@@ -564,29 +643,35 @@ export default function Admin() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.06] bg-white">
-                {pddiktiList.map((st) => (
-                  <tr key={st.nim} className="hover:bg-[#F5F5F2]/60">
-                    <td className="px-4 py-2.5 font-mono font-medium text-[#171717] whitespace-nowrap">{st.nim}</td>
-                    <td className="px-4 py-2.5 font-medium text-[#171717] whitespace-nowrap">{st.nama}</td>
-                    <td className="px-4 py-2.5 text-[#52524E] whitespace-nowrap">{st.kampus}</td>
-                    <td className="px-4 py-2.5 text-[#6E6D6A] whitespace-nowrap">{st.prodi || "—"}</td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">
-                      <span className="inline-flex rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 font-mono text-[10.5px]">
-                        {st.status || "Aktif"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePddikti(st.nim)}
-                        className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 inline-grid place-items-center cursor-pointer"
-                        title="Hapus data mahasiswa"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {(() => {
+                  const totalPages = Math.max(1, Math.ceil(pddiktiList.length / PAGE_SIZE));
+                  const safePage = Math.min(pddiktiPage, totalPages);
+                  return pddiktiList
+                    .slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+                    .map((st) => (
+                      <tr key={st.nim} className="hover:bg-[#F5F5F2]/60">
+                        <td className="px-4 py-2.5 font-mono font-medium text-[#171717] whitespace-nowrap">{st.nim}</td>
+                        <td className="px-4 py-2.5 font-medium text-[#171717] whitespace-nowrap">{st.nama}</td>
+                        <td className="px-4 py-2.5 text-[#52524E] whitespace-nowrap">{st.kampus}</td>
+                        <td className="px-4 py-2.5 text-[#6E6D6A] whitespace-nowrap">{st.prodi || "—"}</td>
+                        <td className="px-4 py-2.5 whitespace-nowrap">
+                          <span className="inline-flex rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 font-mono text-[10.5px]">
+                            {st.status || "Aktif"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePddikti(st.nim)}
+                            className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 inline-grid place-items-center cursor-pointer"
+                            title="Hapus data mahasiswa"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ));
+                })()}
                 {pddiktiList.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-6 text-center font-mono text-[12px] text-[#8F8E8B]">
@@ -597,6 +682,12 @@ export default function Admin() {
               </tbody>
             </table>
           </div>
+
+          <PaginationBar
+            page={Math.min(pddiktiPage, Math.max(1, Math.ceil(pddiktiList.length / PAGE_SIZE)))}
+            totalItems={pddiktiList.length}
+            onChange={setPddiktiPage}
+          />
         </StackedCard>
       </div>
 
@@ -773,80 +864,94 @@ export default function Admin() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.06] text-[#171717]">
-                {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-[#F5F5F2]/60 transition-colors">
-                    <td className="px-4 sm:px-6 py-3.5 font-medium whitespace-nowrap">{u.name}</td>
-                    <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A]">{u.email}</td>
-                    <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A] whitespace-nowrap">
-                      {u.nim || u.organization || u.kategori || "—"}
-                    </td>
-                    <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
-                      {u.role === "panitia" ? (
-                        u.approval_status === "pending" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-mono">
-                            MENUNGGU ACC
-                          </span>
-                        ) : u.approval_status === "rejected" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 text-red-700 border border-red-200 px-2.5 py-0.5 text-[10.5px] font-mono">
-                            DITOLAK
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-mono">
-                            <CheckCircle2 className="size-3" /> DISETUJUI
-                          </span>
-                        )
-                      ) : !isPenggunaFoto(u.role) ? (
-                        <span className="text-[#8F8E8B] font-mono text-[11px]">ADMIN</span>
-                      ) : u.needs_re_enrollment ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-mono">
-                          <AlertTriangle className="size-3" /> PERLU 3 POSE
-                        </span>
-                      ) : u.has_enrollment ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-mono">
-                          <CheckCircle2 className="size-3" /> 3 POSE LENGKAP
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] text-[#6E6D6A] px-2.5 py-0.5 text-[10.5px] font-mono">
-                          BELUM VERIFIKASI
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
-                      <select
-                        value={u.role}
-                        onChange={(e) => updateRole(u.id, e.target.value)}
-                        data-testid={`role-select-${u.id}`}
-                        className="px-2.5 py-1 text-[12px] bg-white"
-                      >
-                        <option value="mahasiswa">Mahasiswa</option>
-                        <option value="non_mahasiswa">Non-Mahasiswa</option>
-                        <option value="panitia">Panitia</option>
-                        <option value="admin">Admin</option>
-                      </select>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap space-x-1.5">
-                      {u.role === "panitia" && u.approval_status !== "approved" && (
-                        <button
-                          onClick={() => handleApprovePanitia(u.id)}
-                          className="px-2.5 py-1 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-medium cursor-pointer"
-                          title="ACC Panitia"
-                        >
-                          ACC
-                        </button>
-                      )}
-                      <button
-                        onClick={() => deleteUser(u.id)}
-                        data-testid={`delete-user-${u.id}`}
-                        className="size-8 rounded-[8px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 grid place-items-center transition-colors inline-flex cursor-pointer align-middle"
-                        title="Hapus User"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {(() => {
+                  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
+                  const safePage = Math.min(usersPage, totalPages);
+                  return users
+                    .slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+                    .map((u) => (
+                      <tr key={u.id} className="hover:bg-[#F5F5F2]/60 transition-colors">
+                        <td className="px-4 sm:px-6 py-3.5 font-medium whitespace-nowrap">{u.name}</td>
+                        <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A]">{u.email}</td>
+                        <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A] whitespace-nowrap">
+                          {u.nim || u.organization || u.kategori || "—"}
+                        </td>
+                        <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
+                          {u.role === "panitia" ? (
+                            u.approval_status === "pending" ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                                MENUNGGU ACC
+                              </span>
+                            ) : u.approval_status === "rejected" ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 text-red-700 border border-red-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                                DITOLAK
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                                <CheckCircle2 className="size-3" /> DISETUJUI
+                              </span>
+                            )
+                          ) : !isPenggunaFoto(u.role) ? (
+                            <span className="text-[#8F8E8B] font-mono text-[11px]">ADMIN</span>
+                          ) : u.needs_re_enrollment ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                              <AlertTriangle className="size-3" /> PERLU 3 POSE
+                            </span>
+                          ) : u.has_enrollment ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                              <CheckCircle2 className="size-3" /> 3 POSE LENGKAP
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] text-[#6E6D6A] px-2.5 py-0.5 text-[10.5px] font-mono">
+                              BELUM VERIFIKASI
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
+                          <select
+                            value={u.role}
+                            onChange={(e) => updateRole(u.id, e.target.value)}
+                            data-testid={`role-select-${u.id}`}
+                            className="px-2.5 py-1 text-[12px] bg-white"
+                          >
+                            <option value="mahasiswa">Mahasiswa</option>
+                            <option value="non_mahasiswa">Non-Mahasiswa</option>
+                            <option value="panitia">Panitia</option>
+                            <option value="admin">Admin</option>
+                          </select>
+                        </td>
+                        <td className="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap space-x-1.5">
+                          {u.role === "panitia" && u.approval_status !== "approved" && (
+                            <button
+                              onClick={() => handleApprovePanitia(u.id)}
+                              className="px-2.5 py-1 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-medium cursor-pointer"
+                              title="ACC Panitia"
+                            >
+                              ACC
+                            </button>
+                          )}
+                          <button
+                            onClick={() => deleteUser(u.id)}
+                            data-testid={`delete-user-${u.id}`}
+                            className="size-8 rounded-[8px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 grid place-items-center transition-colors inline-flex cursor-pointer align-middle"
+                            title="Hapus User"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ));
+                })()}
               </tbody>
             </table>
+          </div>
+
+          <div className="px-4 sm:px-6 pb-4">
+            <PaginationBar
+              page={Math.min(usersPage, Math.max(1, Math.ceil(users.length / PAGE_SIZE)))}
+              totalItems={users.length}
+              onChange={setUsersPage}
+            />
           </div>
         </StackedCard>
       </div>

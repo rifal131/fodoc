@@ -777,6 +777,8 @@ async def serve_file(
     request: Request,
     auth: Optional[str] = Query(None),
     w: Optional[int] = Query(None, ge=64, le=1600),
+    dl: Optional[int] = Query(None),
+    filename: Optional[str] = Query(None),
 ):
     token = request.cookies.get("access_token") or auth
     hdr = request.headers.get("Authorization", "")
@@ -833,8 +835,15 @@ async def serve_file(
         )
 
     data, ctype = await asyncio.to_thread(get_object, path)
-    return Response(content=data, media_type=record.get("content_type", ctype),
-                    headers={"Cache-Control": "private, max-age=86400"})
+    headers = {"Cache-Control": "private, max-age=86400"}
+    if dl:
+        raw_name = (filename or path.rsplit("/", 1)[-1] or "foto_fodoc.jpg").strip()
+        safe_name = re.sub(r'[^a-zA-Z0-9._ -]', "_", raw_name).strip() or "foto_fodoc.jpg"
+        headers = {
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
+        }
+    return Response(content=data, media_type=record.get("content_type", ctype), headers=headers)
 
 
 # ====================================================================
@@ -1960,6 +1969,7 @@ async def photo_detail(photo_id: str, user: dict = Depends(get_current_user)):
     return {
         "id": p["id"],
         "url": f"/api/files/{p['stored_filename']}",
+        "original_filename": p.get("original_filename"),
         "event_id": p["event_id"],
         "status": p.get("status"),
         "face_count": p.get("face_count", 0),
