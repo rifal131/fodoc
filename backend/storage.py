@@ -87,3 +87,21 @@ def get_object(path: str) -> tuple[bytes, str]:
     if not target.exists():
         return b"", "application/octet-stream"
     return target.read_bytes(), default_ctype
+
+
+def delete_object(path: str) -> None:
+    """Menghapus berkas citra dari penyimpanan FODOC (abaikan bila tidak ada)."""
+    if not path:
+        return
+    if _storage_mode() == "mongodb":
+        fs = _get_gridfs()
+        for existing in fs.find({"filename": path}):
+            fs.delete(existing._id)
+        return
+
+    target = LOCAL_STORAGE_DIR / path
+    try:
+        if target.exists():
+            target.unlink()
+    except Exception:
+        pass

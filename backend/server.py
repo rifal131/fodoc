@@ -41,7 +41,7 @@ from ml_pipeline import (
     MIN_KECERAHAN,
     MIN_KETAJAMAN,
 )
-from storage import APP_NAME, MIME, get_object, init_storage, put_object
+from storage import APP_NAME, MIME, delete_object, get_object, init_storage, put_object
 import recog_client
 from recog_client import RecogError
 from pddikti_service import (
@@ -1982,6 +1982,51 @@ async def photo_detail(photo_id: str, user: dict = Depends(get_current_user)):
         "condition": p.get("condition"),
         "used_restoration": p.get("used_restoration", False),
     }
+
+
+@api.delete("/photos/{photo_id}")
+async def delete_photo(photo_id: str, user: dict = Depends(require_role("panitia", "admin"))):
+    """Hapus satu foto acara beserta wajah, kecocokan, notifikasi, dan berkas penyimpanannya."""
+    photo = await db.photos.find_one({"id": photo_id})
+    if not photo:
+        raise HTTPException(status_code=404, detail="Foto tidak ditemukan")
+
+    event_id = photo.get("event_id")
+    event = None
+    if event_id:
+        try:
+            event = await db.events.find_one({"_id": ObjectId(event_id)})
+        except Exception:
+            event = None
+
+    if event:
+        _check_event_panitia_access(event, user, "menghapus foto dari")
+    elif user.get("role") == "panitia" and photo.get("uploaded_by") != user.get("id"):
+        raise HTTPException(status_code=403, detail="Anda tidak memiliki akses untuk menghapus foto ini.")
+
+    paths_to_delete: list[str] = []
+    if photo.get("stored_filename"):
+        paths_to_delete.append(photo["stored_filename"])
+    async for fdoc in db.faces.find({"photo_id": photo_id}):
+        if fdoc.get("crop_path"):
+            paths_to_delete.append(fdoc["crop_path"])
+
+    await db.faces.delete_many({"photo_id": photo_id})
+    await db.matches.delete_many({"photo_id": photo_id})
+    await db.notifications.delete_many({"photo_id": photo_id})
+    await db.feedback.delete_many({"photo_id": photo_id})
+    await db.photos.delete_one({"id": photo_id})
+
+    if event_id and event:
+        new_count = await db.photos.count_documents({"event_id": event_id})
+        await db.events.update_one({"_id": ObjectId(event_id)}, {"$set": {"photo_count": new_count}})
+
+    if paths_to_delete:
+        await db.files.update_many({"storage_path": {"$in": paths_to_delete}}, {"$set": {"is_deleted": True}})
+        for p_path in paths_to_delete:
+            await asyncio.to_thread(delete_object, p_path)
+
+    return {"ok": True, "message": "Foto berhasil dihapus"}
 
 
 # ====================================================================

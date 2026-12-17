@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import api, { fileSrc } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { isPenggunaFoto } from "@/lib/roles";
-import { X, UserX, Download, Eye, EyeOff } from "lucide-react";
+import { X, UserX, Download, Eye, EyeOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-export default function PhotoViewer({ photoId, onClose, onNotMyPhoto }) {
+export default function PhotoViewer({ photoId, onClose, onNotMyPhoto, canDelete = false, onDeleted }) {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [reporting, setReporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [showBoxes, setShowBoxes] = useState(true);
   const imgRef = useRef(null);
   const [imgSize, setImgSize] = useState({ w: 0, h: 0, nw: 1, nh: 1 });
@@ -78,6 +79,23 @@ export default function PhotoViewer({ photoId, onClose, onNotMyPhoto }) {
     }
   };
 
+  const handleDeletePhoto = async () => {
+    if (!window.confirm("Hapus foto ini secara permanen dari acara dan galeri mahasiswa?")) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await api.delete(`/photos/${photoId}`);
+      toast.success("Foto berhasil dihapus");
+      if (onDeleted) onDeleted(photoId);
+      onClose();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || "Gagal menghapus foto");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const nw = data?.image_width || imgSize.nw || 1;
   const nh = data?.image_height || imgSize.nh || 1;
 
@@ -136,6 +154,18 @@ export default function PhotoViewer({ photoId, onClose, onNotMyPhoto }) {
                 <Download className="size-3.5 shrink-0" />
                 <span>Unduh Asli</span>
               </button>
+
+              {canDelete && (
+                <button
+                  onClick={handleDeletePhoto}
+                  disabled={deleting}
+                  data-testid="delete-photo-viewer-button"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[9px] bg-red-600/90 hover:bg-red-600 text-white text-[11.5px] sm:text-[12px] font-medium transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <Trash2 className="size-3.5 shrink-0" />
+                  <span>{deleting ? "Menghapus..." : "Hapus Foto"}</span>
+                </button>
+              )}
             </div>
 
             <button

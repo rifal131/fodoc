@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api, { fileSrc, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon, X } from "lucide-react";
+import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import PhotoViewer from "@/components/PhotoViewer";
 import { StackedCard } from "@/components/StackedCard";
@@ -49,6 +49,7 @@ export default function EventDetail() {
   const [selected, setSelected] = useState(null);
   const [filter, setFilter] = useState("all");
   const [accessError, setAccessError] = useState("");
+  const [deletingPhotoId, setDeletingPhotoId] = useState(null);
   const pollRef = useRef(null);
   const canUpload =
     user?.role === "admin" ||
@@ -154,6 +155,26 @@ export default function EventDetail() {
     }
     setUploading(false);
     setProgress({ done: 0, total: 0 });
+  };
+
+  const removePhotoFromState = (deletedId) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== deletedId));
+    setEvent((prev) => (prev ? { ...prev, photo_count: Math.max(0, (prev.photo_count || 1) - 1) } : prev));
+  };
+
+  const handleDeletePhoto = async (photoId) => {
+    if (!window.confirm("Hapus foto ini secara permanen dari acara dan galeri mahasiswa?")) return;
+    setDeletingPhotoId(photoId);
+    try {
+      await api.delete(`/photos/${photoId}`);
+      toast.success("Foto berhasil dihapus");
+      removePhotoFromState(photoId);
+      if (selected === photoId) setSelected(null);
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Gagal menghapus foto");
+    } finally {
+      setDeletingPhotoId(null);
+    }
   };
 
   const stats = {
@@ -358,6 +379,27 @@ export default function EventDetail() {
                 className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
               />
 
+              {canUpload && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeletePhoto(p.id);
+                  }}
+                  disabled={deletingPhotoId === p.id}
+                  data-testid={`delete-photo-${p.id}`}
+                  title="Hapus foto"
+                  aria-label="Hapus foto"
+                  className="absolute top-2 left-2 size-7 rounded-full bg-black/65 hover:bg-red-600 text-white grid place-items-center backdrop-blur-md transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-50 cursor-pointer z-10"
+                >
+                  {deletingPhotoId === p.id ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="size-3.5" />
+                  )}
+                </button>
+              )}
+
               <div className="absolute top-2 right-2 flex flex-col items-end gap-1 font-mono text-[9.5px]">
                 <span
                   className={`px-2 py-0.5 rounded-full backdrop-blur-md ${
@@ -386,7 +428,14 @@ export default function EventDetail() {
         </div>
       )}
 
-      {selected && <PhotoViewer photoId={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <PhotoViewer
+          photoId={selected}
+          onClose={() => setSelected(null)}
+          canDelete={canUpload}
+          onDeleted={removePhotoFromState}
+        />
+      )}
     </div>
   );
 }
