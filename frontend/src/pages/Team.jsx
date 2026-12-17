@@ -1,4 +1,4 @@
-import { Code2, ScanFace, Focus, CheckCircle2, ArrowRight, GraduationCap } from "lucide-react";
+import { Code2, ScanFace, Focus, CheckCircle2, ArrowRight, ArrowDown, GraduationCap } from "lucide-react";
 import { StackedCard } from "@/components/StackedCard";
 
 const TEAM_MEMBERS = [
@@ -158,41 +158,39 @@ export default function Team() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-stretch">
-            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col justify-between">
-              <div>
-                <div className="font-mono text-[11px] text-amber-800 mb-1">01 · FACE DETECTION</div>
-                <div className="text-[15px] font-semibold text-[#171717]">Harari Zuhdi</div>
-                <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
-                  Mendeteksi seluruh wajah dalam foto acara kampus, menyaring kotak ganda, dan menemukan 5 titik landmark untuk penjajaran.
-                </p>
-              </div>
-              <div className="hidden md:flex justify-end mt-3 text-[#8F8E8B]">
-                <ArrowRight className="size-4" />
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] gap-2.5 sm:gap-3 items-stretch">
+            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col">
+              <div className="font-mono text-[11px] text-amber-800 mb-1">01 · FACE DETECTION</div>
+              <div className="text-[15px] font-semibold text-[#171717]">Harari Zuhdi</div>
+              <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
+                Mendeteksi seluruh wajah dalam foto acara kampus, menyaring kotak ganda, dan menemukan 5 titik landmark untuk penjajaran.
+              </p>
             </div>
 
-            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col justify-between">
-              <div>
-                <div className="font-mono text-[11px] text-cyan-800 mb-1">02 · FACE RECOGNITION</div>
-                <div className="text-[15px] font-semibold text-[#171717]">Vikry Aldiansyah</div>
-                <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
-                  Mengekstrak ciri biometrik wajah terstandar dan mencocokkannya ke profil 3 pose mahasiswa untuk menentukan status COCOK atau PERLU_CEK.
-                </p>
-              </div>
-              <div className="hidden md:flex justify-end mt-3 text-[#8F8E8B]">
-                <ArrowRight className="size-4" />
-              </div>
+            <div className="flex items-center justify-center text-[#8F8E8B] py-0.5 md:py-0" aria-hidden="true">
+              <ArrowRight className="hidden md:block size-4" />
+              <ArrowDown className="md:hidden size-4" />
             </div>
 
-            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col justify-between">
-              <div>
-                <div className="font-mono text-[11px] text-emerald-800 mb-1">03 · WEB &amp; INTEGRASI</div>
-                <div className="text-[15px] font-semibold text-[#171717]">Nur Rifal</div>
-                <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
-                  Menyatukan semuanya ke aplikasi web yang aman, responsif di HP/desktop, tervalidasi email kampus &amp; OTP, hingga distribusi privat ke galeri mahasiswa.
-                </p>
-              </div>
+            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col">
+              <div className="font-mono text-[11px] text-cyan-800 mb-1">02 · FACE RECOGNITION</div>
+              <div className="text-[15px] font-semibold text-[#171717]">Vikry Aldiansyah</div>
+              <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
+                Mengekstrak ciri biometrik wajah terstandar dan mencocokkannya ke profil 3 pose mahasiswa untuk menentukan status COCOK atau PERLU_CEK.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-center text-[#8F8E8B] py-0.5 md:py-0" aria-hidden="true">
+              <ArrowRight className="hidden md:block size-4" />
+              <ArrowDown className="md:hidden size-4" />
+            </div>
+
+            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col">
+              <div className="font-mono text-[11px] text-emerald-800 mb-1">03 · WEB &amp; INTEGRASI</div>
+              <div className="text-[15px] font-semibold text-[#171717]">Nur Rifal</div>
+              <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
+                Menyatukan semuanya ke aplikasi web yang aman, responsif di HP/desktop, tervalidasi email kampus &amp; OTP, hingga distribusi privat ke galeri mahasiswa.
+              </p>
             </div>
           </div>
         </StackedCard>
