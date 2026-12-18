@@ -34,7 +34,7 @@ export default function Dashboard() {
       <div className="mb-7 sm:mb-10">
         <div className="font-mono text-[11px] sm:text-[12px] text-[#8F8E8B] mb-2">
           {user?.role === "non_mahasiswa"
-            ? `Dashboard Non-Mahasiswa · ${user?.kategori || "Tamu"}`
+            ? `Dashboard ${user?.kategori || "Non-Mahasiswa"}`
             : `Dashboard Mahasiswa · NIM ${user?.nim || "-"}`}
         </div>
         <h1 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717] break-words">

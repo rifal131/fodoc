@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ScanFace } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { roleLabel } from "@/lib/roles";
+import { userRoleLabel } from "@/lib/roles";
 
 const FLOATING_TASKS = [
   { label: "Album Acara", title: "Wisuda & Kegiatan Kampus" },
@@ -84,7 +84,7 @@ export default function Landing() {
             {user && (
               <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/30 backdrop-blur-md border border-white/25 px-3 py-1 font-mono text-[11px] text-white/95 mb-3.5">
                 <span className="size-1.5 rounded-full bg-[#4ADE80] shrink-0" />
-                <span className="truncate">Halo, {user.name} · {roleLabel(user.role)}</span>
+                <span className="truncate">Halo, {user.name} · {userRoleLabel(user)}</span>
               </div>
             )}
 

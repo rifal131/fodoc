@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { LogOut, Bell, Menu, X } from "lucide-react";
 import { useNotifications } from "@/context/NotificationContext";
-import { isPenggunaFoto, roleLabel } from "@/lib/roles";
+import { isPenggunaFoto, userRoleLabel } from "@/lib/roles";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -247,7 +247,7 @@ export default function Navbar() {
                       isHeroOverlay ? "text-white/75" : "text-[#8F8E8B]"
                     }`}
                   >
-                    {roleLabel(user.role)}
+                    {userRoleLabel(user)}
                   </span>
                 </div>
                 <button
@@ -340,7 +340,7 @@ export default function Navbar() {
               <div className="px-3.5 py-2 mb-2 border-b border-black/[0.06] flex items-center justify-between">
                 <div>
                   <div className="text-sm font-medium text-[#171717]">{user.name}</div>
-                  <div className="font-mono text-[11px] text-[#8F8E8B] uppercase">{roleLabel(user.role)}</div>
+                  <div className="font-mono text-[11px] text-[#8F8E8B] uppercase">{userRoleLabel(user)}</div>
                 </div>
               </div>
 

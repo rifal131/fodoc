@@ -13,7 +13,12 @@ export const ROLE_LABEL = {
   admin: "Admin",
 };
 
-export const roleLabel = (role) => ROLE_LABEL[role] || role;
+export const roleLabel = (role, kategori) => {
+  if (role === "non_mahasiswa" && kategori) return kategori;
+  return ROLE_LABEL[role] || role;
+};
+
+export const userRoleLabel = (user) => (user ? roleLabel(user.role, user.kategori) : "");
 
 export const KATEGORI_NON_MAHASISWA = [
   "Dosen",
