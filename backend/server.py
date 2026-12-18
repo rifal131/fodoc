@@ -171,6 +171,13 @@ class EventIn(BaseModel):
     location: Optional[str] = ""
 
 
+class EventUpdateIn(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    date: Optional[str] = None
+    location: Optional[str] = None
+
+
 class SettingsIn(BaseModel):
     # Hanya pengaturan aplikasi web. Ambang keputusan dikunci (LOCKED_SETTINGS); field lain diabaikan.
     min_resolusi_foto_px: int = Field(default=2000, ge=0, le=8000)
@@ -1670,6 +1677,71 @@ async def get_event(event_id: str, user: dict = Depends(get_current_user)):
         "created_by": cid,
         "created_by_name": e.get("created_by_name", ""),
         "photo_count": e.get("photo_count", 0),
+    }
+    if user.get("role") == "admin" and cid:
+        try:
+            cu = await db.users.find_one({"_id": ObjectId(cid)}, {"name": 1, "email": 1, "organization": 1, "role": 1})
+        except Exception:
+            cu = None
+        if cu:
+            if not res["created_by_name"]:
+                res["created_by_name"] = cu.get("name", "")
+            res["created_by_email"] = cu.get("email", "")
+            res["created_by_org"] = cu.get("organization", "")
+            res["created_by_role"] = cu.get("role", "")
+    return res
+
+
+@api.patch("/events/{event_id}")
+@api.put("/events/{event_id}")
+async def update_event(
+    event_id: str,
+    payload: EventUpdateIn,
+    user: dict = Depends(require_role("panitia", "admin")),
+):
+    """Perbarui nama atau detail acara (hanya pemilik acara untuk panitia, atau admin)."""
+    try:
+        oid = ObjectId(event_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid event id")
+    ev = await db.events.find_one({"_id": oid})
+    if not ev:
+        raise HTTPException(status_code=404, detail="Event tidak ditemukan")
+    _check_event_panitia_access(ev, user, "mengubah")
+
+    updates: dict[str, Any] = {}
+    if payload.name is not None:
+        clean_name = payload.name.strip()
+        if len(clean_name) < 2:
+            raise HTTPException(status_code=400, detail="Nama acara minimal 2 karakter")
+        updates["name"] = clean_name
+    if payload.description is not None:
+        updates["description"] = payload.description.strip()
+    if payload.date is not None:
+        updates["date"] = payload.date or None
+    if payload.location is not None:
+        updates["location"] = payload.location.strip()
+
+    if updates:
+        updates["updated_at"] = datetime.now(timezone.utc)
+        await db.events.update_one({"_id": oid}, {"$set": updates})
+        if "name" in updates:
+            await db.notifications.update_many(
+                {"event_id": event_id},
+                {"$set": {"event_name": updates["name"]}},
+            )
+
+    updated = await db.events.find_one({"_id": oid})
+    cid = (updated or {}).get("created_by", "")
+    res = {
+        "id": str(updated["_id"]),
+        "name": updated.get("name", ""),
+        "description": updated.get("description", ""),
+        "date": updated.get("date"),
+        "location": updated.get("location", ""),
+        "created_by": cid,
+        "created_by_name": updated.get("created_by_name", ""),
+        "photo_count": updated.get("photo_count", 0),
     }
     if user.get("role") == "admin" and cid:
         try:

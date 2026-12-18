@@ -22,6 +22,7 @@ import {
   ChevronRight,
   FolderKanban,
   ExternalLink,
+  Pencil,
 } from "lucide-react";
 import { StackedCard } from "@/components/StackedCard";
 import { isPenggunaFoto } from "@/lib/roles";
@@ -112,6 +113,9 @@ export default function Admin() {
   const [eventsPage, setEventsPage] = useState(1);
   const [eventsQuery, setEventsQuery] = useState("");
   const [deletingEventId, setDeletingEventId] = useState(null);
+  const [editingEventItem, setEditingEventItem] = useState(null);
+  const [editEventForm, setEditEventForm] = useState({ name: "", location: "", date: "", description: "" });
+  const [savingEventEdit, setSavingEventEdit] = useState(false);
   const [pddiktiList, setPddiktiList] = useState([]);
   const [pddiktiPage, setPddiktiPage] = useState(1);
   const [pddiktiQuery, setPddiktiQuery] = useState("");
@@ -390,6 +394,37 @@ export default function Admin() {
     }
   };
 
+  const openAdminEditEvent = (ev) => {
+    setEditingEventItem(ev);
+    setEditEventForm({
+      name: ev.name || "",
+      location: ev.location || "",
+      date: ev.date || "",
+      description: ev.description || "",
+    });
+  };
+
+  const handleAdminSaveEvent = async (e) => {
+    e.preventDefault();
+    if (!editingEventItem || !editEventForm.name.trim()) return;
+    setSavingEventEdit(true);
+    try {
+      const { data } = await api.patch(`/events/${editingEventItem.id}`, {
+        name: editEventForm.name.trim(),
+        location: editEventForm.location,
+        date: editEventForm.date || null,
+        description: editEventForm.description,
+      });
+      setEventsList((prev) => prev.map((it) => (it.id === editingEventItem.id ? { ...it, ...data } : it)));
+      toast.success(`Acara "${data.name}" berhasil diperbarui`);
+      setEditingEventItem(null);
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Gagal memperbarui acara");
+    } finally {
+      setSavingEventEdit(false);
+    }
+  };
+
   if (!stats) {
     return (
       <div className="p-16 text-center text-[#8F8E8B] font-mono text-[12px] animate-pulse">
@@ -650,6 +685,15 @@ export default function Admin() {
                             </Link>
                             <button
                               type="button"
+                              onClick={() => openAdminEditEvent(ev)}
+                              data-testid={`admin-edit-event-${ev.id}`}
+                              className="size-8 rounded-[8px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-[#F5F5F2] hover:text-[#171717] inline-grid place-items-center cursor-pointer align-middle"
+                              title="Edit nama & detail acara"
+                            >
+                              <Pencil className="size-3.5" />
+                            </button>
+                            <button
+                              type="button"
                               disabled={deletingEventId === ev.id}
                               onClick={() => handleDeleteEvent(ev)}
                               data-testid={`admin-delete-event-${ev.id}`}
@@ -677,6 +721,75 @@ export default function Admin() {
                   totalItems={filteredEvents.length}
                   onChange={setEventsPage}
                 />
+
+                {editingEventItem && (
+                  <form
+                    onSubmit={handleAdminSaveEvent}
+                    className="mt-5 p-4 rounded-[12px] bg-[#F5F5F2] border border-black/[0.08] space-y-3"
+                    data-testid="admin-edit-event-form"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A]">
+                        Edit Acara: {editingEventItem.name}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingEventItem(null)}
+                        className="text-[12px] text-[#6E6D6A] hover:text-[#171717] cursor-pointer"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        placeholder="Nama Acara"
+                        value={editEventForm.name}
+                        onChange={(e) => setEditEventForm({ ...editEventForm, name: e.target.value })}
+                        className="px-3 py-2 text-[13px] bg-white"
+                        data-testid="admin-edit-event-name-input"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Lokasi"
+                        value={editEventForm.location}
+                        onChange={(e) => setEditEventForm({ ...editEventForm, location: e.target.value })}
+                        className="px-3 py-2 text-[13px] bg-white"
+                      />
+                      <input
+                        type="date"
+                        value={editEventForm.date}
+                        onChange={(e) => setEditEventForm({ ...editEventForm, date: e.target.value })}
+                        className="px-3 py-2 text-[13px] bg-white"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Deskripsi"
+                        value={editEventForm.description}
+                        onChange={(e) => setEditEventForm({ ...editEventForm, description: e.target.value })}
+                        className="px-3 py-2 text-[13px] bg-white"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingEventItem(null)}
+                        className="cta-btn-light px-3.5 py-1.5 text-[12px] cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={savingEventEdit}
+                        className="cta-btn-dark px-4 py-1.5 text-[12px] disabled:opacity-50 cursor-pointer"
+                      >
+                        {savingEventEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                      </button>
+                    </div>
+                  </form>
+                )}
               </>
             );
           })()}

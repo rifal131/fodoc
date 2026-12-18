@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import api, { formatApiError } from "@/lib/api";
-import { Calendar, MapPin, Plus, FolderKanban, Trash2, User } from "lucide-react";
+import { Calendar, MapPin, Plus, FolderKanban, Trash2, User, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { StackedCard } from "@/components/StackedCard";
@@ -13,6 +13,9 @@ export default function Events() {
   const [form, setForm] = useState({ name: "", description: "", date: "", location: "" });
   const [open, setOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [editingItem, setEditingItem] = useState(null);
+  const [editForm, setEditForm] = useState({ name: "", description: "", date: "", location: "" });
+  const [savingEdit, setSavingEdit] = useState(false);
   const canCreate = user?.role === "panitia" || user?.role === "admin";
   const isAdmin = user?.role === "admin";
 
@@ -54,6 +57,39 @@ export default function Events() {
       toast.error(formatApiError(err.response?.data?.detail) || "Gagal menghapus acara");
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const openEditModal = (evObj, eventItem) => {
+    evObj.preventDefault();
+    evObj.stopPropagation();
+    setEditingItem(eventItem);
+    setEditForm({
+      name: eventItem.name || "",
+      description: eventItem.description || "",
+      date: eventItem.date || "",
+      location: eventItem.location || "",
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingItem || !editForm.name.trim()) return;
+    setSavingEdit(true);
+    try {
+      const { data } = await api.patch(`/events/${editingItem.id}`, {
+        name: editForm.name.trim(),
+        description: editForm.description,
+        date: editForm.date || null,
+        location: editForm.location,
+      });
+      setEvents((prev) => prev.map((item) => (item.id === editingItem.id ? { ...item, ...data } : item)));
+      toast.success("Nama & detail acara berhasil diperbarui");
+      setEditingItem(null);
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Gagal memperbarui acara");
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -184,24 +220,39 @@ export default function Events() {
               footerText="Buka acara"
             >
               <div className="mt-5 pt-4 border-t border-black/[0.06] text-[12px] font-mono text-[#8F8E8B] space-y-1.5">
-                {isAdmin && (
+                {(isAdmin || (user?.role === "panitia" && e.created_by === user?.id)) && (
                   <div className="flex items-center justify-between gap-2 text-[#171717]">
                     <div className="flex items-center gap-2 min-w-0">
                       <User className="size-3.5 shrink-0 text-[#6E6D6A]" />
                       <span className="truncate font-medium">
-                        Dibuat oleh: {e.created_by_name || e.created_by_email || "Panitia"}
+                        {isAdmin
+                          ? `Dibuat oleh: ${e.created_by_name || e.created_by_email || "Panitia"}`
+                          : "Acara Anda"}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      disabled={deletingId === e.id}
-                      onClick={(evObj) => handleDeleteEvent(evObj, e)}
-                      data-testid={`delete-event-${e.id}`}
-                      title="Hapus acara beserta fotonya"
-                      className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 grid place-items-center shrink-0 disabled:opacity-50 cursor-pointer"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(evObj) => openEditModal(evObj, e)}
+                        data-testid={`edit-event-${e.id}`}
+                        title="Edit nama & detail acara"
+                        className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-[#F5F5F2] hover:text-[#171717] grid place-items-center cursor-pointer"
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          disabled={deletingId === e.id}
+                          onClick={(evObj) => handleDeleteEvent(evObj, e)}
+                          data-testid={`delete-event-${e.id}`}
+                          title="Hapus acara beserta fotonya"
+                          className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 grid place-items-center disabled:opacity-50 cursor-pointer"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
                 {e.location && (
@@ -219,6 +270,90 @@ export default function Events() {
               </div>
             </StackedCard>
           ))}
+        </div>
+      )}
+
+      {editingItem && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-[#FCFCFA] rounded-[16px] border border-black/[0.12] shadow-xl p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-black/[0.06]">
+              <h3 className="text-[17px] font-medium text-[#171717]">Edit Acara</h3>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="size-8 rounded-full hover:bg-black/[0.06] grid place-items-center text-[#6E6D6A] cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEdit} className="space-y-3.5">
+              <div>
+                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1">
+                  Nama Acara *
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="w-full px-3.5 py-2 text-[14px] bg-white"
+                  data-testid="modal-edit-event-name"
+                />
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1">
+                    Lokasi
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.location}
+                    onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
+                    className="w-full px-3.5 py-2 text-[14px] bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1">
+                    Tanggal
+                  </label>
+                  <input
+                    type="date"
+                    value={editForm.date}
+                    onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
+                    className="w-full px-3.5 py-2 text-[14px] bg-white"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1">
+                  Deskripsi Singkat
+                </label>
+                <input
+                  type="text"
+                  value={editForm.description}
+                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                  className="w-full px-3.5 py-2 text-[14px] bg-white"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingItem(null)}
+                  className="cta-btn-light px-4 py-2 text-[13px] cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="cta-btn-dark px-5 py-2 text-[13px] disabled:opacity-50 cursor-pointer"
+                >
+                  {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { fileSrc, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon, X, Trash2, User } from "lucide-react";
+import { Upload, CheckCircle2, Clock, AlertTriangle, Loader2, MapPin, Calendar, Image as ImageIcon, X, Trash2, User, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import PhotoViewer from "@/components/PhotoViewer";
 import { StackedCard } from "@/components/StackedCard";
@@ -52,6 +52,9 @@ export default function EventDetail() {
   const [accessError, setAccessError] = useState("");
   const [deletingPhotoId, setDeletingPhotoId] = useState(null);
   const [deletingEvent, setDeletingEvent] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(false);
+  const [savingEvent, setSavingEvent] = useState(false);
+  const [editForm, setEditForm] = useState({ name: "", location: "", date: "", description: "" });
   const pollRef = useRef(null);
   const isAdmin = user?.role === "admin";
   const canUpload =
@@ -197,6 +200,38 @@ export default function EventDetail() {
     }
   };
 
+  const openEditEvent = () => {
+    if (!event) return;
+    setEditForm({
+      name: event.name || "",
+      location: event.location || "",
+      date: event.date || "",
+      description: event.description || "",
+    });
+    setEditingEvent(true);
+  };
+
+  const handleSaveEvent = async (e) => {
+    e.preventDefault();
+    if (!editForm.name.trim()) return;
+    setSavingEvent(true);
+    try {
+      const { data } = await api.patch(`/events/${id}`, {
+        name: editForm.name.trim(),
+        location: editForm.location,
+        date: editForm.date || null,
+        description: editForm.description,
+      });
+      setEvent(data);
+      setEditingEvent(false);
+      toast.success("Nama & detail acara berhasil diperbarui");
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Gagal memperbarui acara");
+    } finally {
+      setSavingEvent(false);
+    }
+  };
+
   const stats = {
     queued: photos.filter((p) => p.status === "queued").length,
     processing: photos.filter((p) => p.status === "processing").length,
@@ -243,19 +278,103 @@ export default function EventDetail() {
                   </p>
                 )}
               </div>
-              {isAdmin && (
-                <button
-                  type="button"
-                  disabled={deletingEvent}
-                  onClick={handleDeleteEvent}
-                  data-testid="delete-event-detail-button"
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-red-200 bg-red-50 hover:bg-red-600 hover:text-white text-red-700 text-[12.5px] font-medium transition-colors shrink-0 disabled:opacity-50 cursor-pointer self-start"
-                >
-                  <Trash2 className="size-3.5" />
-                  <span>{deletingEvent ? "Menghapus..." : "Hapus Acara"}</span>
-                </button>
+              {(canUpload || isAdmin) && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
+                  {canUpload && (
+                    <button
+                      type="button"
+                      onClick={() => (editingEvent ? setEditingEvent(false) : openEditEvent())}
+                      data-testid="edit-event-detail-button"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-black/[0.12] bg-white hover:bg-[#F5F5F2] text-[#171717] text-[12.5px] font-medium transition-colors cursor-pointer"
+                    >
+                      <Pencil className="size-3.5" />
+                      <span>{editingEvent ? "Tutup Edit" : "Edit Acara"}</span>
+                    </button>
+                  )}
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={deletingEvent}
+                      onClick={handleDeleteEvent}
+                      data-testid="delete-event-detail-button"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-red-200 bg-red-50 hover:bg-red-600 hover:text-white text-red-700 text-[12.5px] font-medium transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <Trash2 className="size-3.5" />
+                      <span>{deletingEvent ? "Menghapus..." : "Hapus Acara"}</span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
+            {editingEvent && canUpload && (
+              <form
+                onSubmit={handleSaveEvent}
+                className="mt-5 p-4 rounded-[12px] bg-[#F5F5F2] border border-black/[0.08] space-y-3"
+                data-testid="edit-event-detail-form"
+              >
+                <div className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A]">
+                  Edit Detail Acara
+                </div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-mono text-[11px] text-[#6E6D6A] block mb-1">Nama Acara *</label>
+                    <input
+                      type="text"
+                      required
+                      minLength={2}
+                      value={editForm.name}
+                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                      className="w-full px-3 py-2 text-[13.5px] bg-white"
+                      data-testid="edit-event-name-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-mono text-[11px] text-[#6E6D6A] block mb-1">Lokasi</label>
+                    <input
+                      type="text"
+                      value={editForm.location}
+                      onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
+                      className="w-full px-3 py-2 text-[13.5px] bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-mono text-[11px] text-[#6E6D6A] block mb-1">Tanggal</label>
+                    <input
+                      type="date"
+                      value={editForm.date}
+                      onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
+                      className="w-full px-3 py-2 text-[13.5px] bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-mono text-[11px] text-[#6E6D6A] block mb-1">Deskripsi</label>
+                    <input
+                      type="text"
+                      value={editForm.description}
+                      onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                      className="w-full px-3 py-2 text-[13.5px] bg-white"
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setEditingEvent(false)}
+                    className="cta-btn-light px-3.5 py-1.5 text-[12.5px] cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEvent}
+                    data-testid="submit-edit-event-detail"
+                    className="cta-btn-dark px-4 py-1.5 text-[12.5px] disabled:opacity-50 cursor-pointer"
+                  >
+                    {savingEvent ? "Menyimpan..." : "Simpan Perubahan"}
+                  </button>
+                </div>
+              </form>
+            )}
             <div className="mt-4 sm:mt-5 pt-4 border-t border-black/[0.06] flex flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px] sm:text-[12px] text-[#8F8E8B] font-mono">
               {isAdmin && (
                 <span className="flex items-center gap-1.5 text-[#171717] font-medium">
