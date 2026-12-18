@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -28,6 +28,39 @@ import { StackedCard } from "@/components/StackedCard";
 import { isPenggunaFoto } from "@/lib/roles";
 
 const PAGE_SIZE = 10;
+const PRESENCE_POLL_MS = 30000;
+
+function formatLastSeen(p) {
+  const sec = p?.last_seen_seconds_ago;
+  if (sec == null) return "Belum tercatat";
+  if (sec < 60) return "Aktif baru saja";
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `Aktif ${min} menit lalu`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `Aktif ${hr} jam lalu`;
+  const day = Math.floor(hr / 24);
+  if (day <= 30) return `Aktif ${day} hari lalu`;
+  const d = p.last_seen_at ? new Date(p.last_seen_at) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? `Aktif ${d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`
+    : "Aktif lebih dari 30 hari lalu";
+}
+
+// Titik status: hijau = sedang membuka FODOC, merah = tidak sedang membuka
+function PresenceDot({ online }) {
+  return (
+    <span className="relative inline-flex size-2.5 shrink-0" aria-hidden="true">
+      {online && (
+        <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />
+      )}
+      <span
+        className={`relative inline-flex size-2.5 rounded-full ring-2 ring-white ${
+          online ? "bg-emerald-500" : "bg-red-500"
+        }`}
+      />
+    </span>
+  );
+}
 
 function getPageNumbers(current, total) {
   if (total <= 7) {
@@ -107,6 +140,7 @@ export default function Admin() {
   const [users, setUsers] = useState([]);
   const [usersPage, setUsersPage] = useState(1);
   const [usersQuery, setUsersQuery] = useState("");
+  const [presence, setPresence] = useState({});
   const [deletingUserId, setDeletingUserId] = useState(null);
   const [pendingPanitia, setPendingPanitia] = useState([]);
   const [eventsList, setEventsList] = useState([]);
@@ -208,6 +242,30 @@ export default function Admin() {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Perbarui status online tiap 30 detik tanpa memuat ulang tabel (pencarian & halaman tetap)
+  const loadPresence = useCallback(async () => {
+    if (typeof document !== "undefined" && document.hidden) return;
+    try {
+      const { data } = await api.get("/admin/users/presence");
+      if (data && data.users) setPresence(data.users);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(loadPresence, PRESENCE_POLL_MS);
+    const onBack = () => {
+      if (!document.hidden) loadPresence();
+    };
+    document.addEventListener("visibilitychange", onBack);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onBack);
+    };
+  }, [loadPresence]);
+
+  const presenceOf = (u) => presence[u.id] || u;
+  const onlineCount = users.filter((u) => presenceOf(u).is_online).length;
 
   const handleSettingChange = (field, value) => {
     setSettings((prev) => ({
@@ -1127,7 +1185,7 @@ export default function Admin() {
 
       {/* USERS TABLE */}
       <div data-testid="users-table">
-        <StackedCard accent="ink" category="Manajemen Pengguna & Peran" meta={`${users.length} akun`} bodyClassName="p-0 overflow-hidden">
+        <StackedCard accent="ink" category="Manajemen Pengguna & Peran" meta={`${users.length} akun · ${onlineCount} online`} bodyClassName="p-0 overflow-hidden">
           {(() => {
             const uq = usersQuery.trim().toLowerCase();
             const filteredUsers = uq
@@ -1146,8 +1204,12 @@ export default function Admin() {
                 <div className="px-4 sm:px-6 py-4 border-b border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="font-medium text-[#171717] text-[15px] sm:text-[16px]">Daftar Akun Terdaftar</h3>
-                    <span className="text-[11.5px] sm:text-[12px] font-mono text-[#8F8E8B]">
-                      {filteredUsers.length} dari {users.length} Total Akun
+                    <span className="text-[11.5px] sm:text-[12px] font-mono text-[#8F8E8B] inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>{filteredUsers.length} dari {users.length} Total Akun</span>
+                      <span className="inline-flex items-center gap-1.5 text-emerald-700" data-testid="users-online-count">
+                        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                        {onlineCount} sedang online
+                      </span>
                     </span>
                   </div>
                   <div className="relative w-full sm:w-72">
@@ -1180,9 +1242,30 @@ export default function Admin() {
                     <tbody className="divide-y divide-black/[0.06] text-[#171717]">
                       {pagedUsers.map((u) => {
                         const isSelf = currentUser?.id === u.id;
+                        const pres = presenceOf(u);
+                        const online = !!pres.is_online;
+                        const seenText = online ? "Online" : formatLastSeen(pres);
                         return (
                           <tr key={u.id} className="hover:bg-[#F5F5F2]/60 transition-colors">
-                            <td className="px-4 sm:px-6 py-3.5 font-medium whitespace-nowrap">{u.name}</td>
+                            <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
+                              <div
+                                className="flex items-center gap-2.5"
+                                title={online ? "Online: sedang membuka FODOC" : `Offline. ${seenText}`}
+                                data-testid={`presence-${u.id}`}
+                              >
+                                <PresenceDot online={online} />
+                                <div className="min-w-0 leading-tight">
+                                  <div className="font-medium">{u.name}</div>
+                                  <div
+                                    className={`font-mono text-[10.5px] mt-0.5 ${
+                                      online ? "text-emerald-700" : "text-[#8F8E8B]"
+                                    }`}
+                                  >
+                                    {seenText}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
                             <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A]">{u.email}</td>
                             <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A] whitespace-nowrap">
                               {u.nim || u.organization || u.kategori || "—"}

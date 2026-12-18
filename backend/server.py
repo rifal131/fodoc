@@ -75,6 +75,19 @@ api = APIRouter(prefix="/api")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("fodoc")
 
+
+class _SkipPresenceAccessLog(logging.Filter):
+    """Sinyal status online dikirim tiap 30 detik per pengguna; tidak perlu memenuhi log akses."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            return "/api/presence/heartbeat" not in record.getMessage()
+        except Exception:
+            return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_SkipPresenceAccessLog())
+
 # ------------------------------------------------- Ambang Keputusan (DIKUNCI)
 # Nilai ini hasil eksperimen modul deteksi (Harari) dan modul pengenalan (Vikry), sama dengan
 # config.py layanan pengenalan (paket_rifal). Tidak dapat diubah dari aplikasi web; perubahan
@@ -1336,7 +1349,8 @@ async def reset_password(payload: ResetPasswordIn):
 
 
 @api.post("/auth/logout")
-async def logout(response: Response):
+async def logout(request: Request, response: Response):
+    await _mark_logged_out(request)
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("refresh_token", path="/")
     return {"ok": True}
@@ -1346,6 +1360,63 @@ async def logout(response: Response):
 async def me(user: dict = Depends(get_current_user)):
     doc = await db.users.find_one({"_id": ObjectId(user["id"])})
     return _serialize_user(doc)
+
+
+# ====================================================================
+# STATUS ONLINE (titik hijau/merah di Admin Panel)
+# Selama pengguna login dan membuka FODOC, browser mengirim sinyal tiap 30 detik.
+# Pengguna dianggap online bila sinyal terakhir masuk dalam 90 detik terakhir
+# dan ia belum menekan Keluar setelahnya. Hanya Admin yang dapat melihat status ini.
+# ====================================================================
+PRESENCE_ONLINE_SECONDS = 90
+PRESENCE_WRITE_MIN_SECONDS = 20  # batasi penulisan ke database walau banyak tab terbuka
+
+
+def _as_utc(value: Any) -> Optional[datetime]:
+    if not isinstance(value, datetime):
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def _presence_fields(doc: dict, now: datetime) -> dict:
+    last = _as_utc(doc.get("last_seen_at"))
+    if last is None:
+        return {"is_online": False, "last_seen_at": None, "last_seen_seconds_ago": None}
+    logged_out = _as_utc(doc.get("logged_out_at"))
+    ago = max(0, int((now - last).total_seconds()))
+    online = ago <= PRESENCE_ONLINE_SECONDS and not (logged_out and logged_out >= last)
+    return {"is_online": online, "last_seen_at": last.isoformat(), "last_seen_seconds_ago": ago}
+
+
+async def _mark_logged_out(request: Request) -> None:
+    """Saat Keluar, status langsung merah tanpa menunggu 90 detik. Tidak pernah menggagalkan logout."""
+    try:
+        auth_header = request.headers.get("Authorization", "")
+        token = auth_header[7:] if auth_header.startswith("Bearer ") else request.cookies.get("access_token")
+        if not token:
+            return
+        payload = pyjwt.decode(token, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != "access":
+            return
+        await db.users.update_one(
+            {"_id": ObjectId(payload["sub"])},
+            {"$set": {"logged_out_at": datetime.now(timezone.utc)}},
+        )
+    except Exception:
+        return
+
+
+@api.post("/presence/heartbeat")
+async def presence_heartbeat(user: dict = Depends(get_current_user)):
+    """Hanya memperbarui waktu aktif milik akun yang sedang login. Tidak menerima data apa pun."""
+    now = datetime.now(timezone.utc)
+    last = _as_utc(user.get("last_seen_at"))
+    logged_out = _as_utc(user.get("logged_out_at"))
+    stale = last is None or (now - last).total_seconds() >= PRESENCE_WRITE_MIN_SECONDS
+    came_back = last is not None and logged_out is not None and logged_out >= last
+    if stale or came_back:
+        await db.users.update_one({"_id": ObjectId(user["id"])}, {"$set": {"last_seen_at": now}})
+    return {"ok": True}
 
 
 # ====================================================================
@@ -2788,10 +2859,21 @@ async def delete_pddikti_student(nim: str, user: dict = Depends(require_role("ad
 @api.get("/admin/users")
 async def list_users(user: dict = Depends(require_role("admin"))):
     cursor = db.users.find({}).sort("created_at", -1)
+    now = datetime.now(timezone.utc)
     out = []
     async for u in cursor:
-        out.append(_serialize_user(u))
+        out.append({**_serialize_user(u), **_presence_fields(u, now)})
     return out
+
+
+@api.get("/admin/users/presence")
+async def list_users_presence(user: dict = Depends(require_role("admin"))):
+    """Versi ringan untuk diperbarui berkala: hanya status online, tanpa data wajah atau profil."""
+    now = datetime.now(timezone.utc)
+    out = {}
+    async for u in db.users.find({}, {"last_seen_at": 1, "logged_out_at": 1}):
+        out[str(u["_id"])] = _presence_fields(u, now)
+    return {"online_window_seconds": PRESENCE_ONLINE_SECONDS, "users": out}
 
 
 @api.patch("/admin/users/{user_id}/role")
