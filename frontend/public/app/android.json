@@ -1,0 +1,10 @@
+{
+    "versionCode":  4,
+    "versionName":  "1.2.0",
+    "url":  "/app/FODOC.apk",
+    "minVersionCode":  0,
+    "notes":  [
+                  "Kotak wajah langsung tampil saat foto dibuka",
+                  "Pemberitahuan otomatis saat ada versi aplikasi terbaru"
+              ]
+}
