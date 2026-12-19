@@ -9,7 +9,7 @@ const FLOATING_TASKS = [
   { label: "Privasi Terjaga", title: "Khusus Pemilik Akun" },
 ];
 
-/** Pixel-dither transition strip bridging the full-bleed pixel hero into #F5F5F2 paper below */
+/** Pixel-dither transition strip bridging the full-bleed pixel hero into #F5F8FF paper below */
 function HeroPixelFadeBottom() {
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[34px] overflow-hidden select-none">
@@ -19,12 +19,12 @@ function HeroPixelFadeBottom() {
           const h1 = (i * 7) % 3 === 0 ? 18 : (i * 5) % 2 === 0 ? 12 : 8;
           return (
             <g key={i}>
-              <rect x={x} y={34 - h1} width="10" height={h1} fill="#F5F5F2" />
-              {i % 2 === 0 && <rect x={x + 2} y={34 - h1 - 6} width="6" height="6" fill="#F5F5F2" opacity="0.85" />}
+              <rect x={x} y={34 - h1} width="10" height={h1} fill="#F5F8FF" />
+              {i % 2 === 0 && <rect x={x + 2} y={34 - h1 - 6} width="6" height="6" fill="#F5F8FF" opacity="0.85" />}
             </g>
           );
         })}
-        <rect x="0" y="26" width="1200" height="8" fill="#F5F5F2" />
+        <rect x="0" y="26" width="1200" height="8" fill="#F5F8FF" />
       </svg>
     </div>
   );
@@ -50,7 +50,7 @@ export default function Landing() {
     : { to: "/enroll", label: "Verifikasi 3 Pose" };
 
   return (
-    <div className="bg-[#F5F5F2] text-[#171717]">
+    <div className="bg-paper text-ink">
       {/* FULL-BLEED COFOUNDER.CO HOMEPAGE HERO — Universitas Mercu Buana Pixel-Art */}
       <section className="relative w-full min-h-[560px] sm:min-h-[680px] lg:min-h-[740px] -mt-[64px] sm:-mt-[72px] pt-[96px] sm:pt-[148px] pb-20 sm:pb-24 overflow-hidden">
         {/* Edge-to-edge Pixel-Art Background */}
@@ -83,7 +83,7 @@ export default function Landing() {
           <div className="lg:col-span-7 min-w-0">
             {user && (
               <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/30 backdrop-blur-md border border-white/25 px-3 py-1 font-mono text-[11px] text-white/95 mb-3.5">
-                <span className="size-1.5 rounded-full bg-[#4ADE80] shrink-0" />
+                <span className="size-1.5 rounded-full bg-[#80CFFF] shrink-0" />
                 <span className="truncate">Halo, {user.name} · {userRoleLabel(user)}</span>
               </div>
             )}
@@ -103,7 +103,7 @@ export default function Landing() {
               <Link
                 to={primaryCta.to}
                 data-testid="hero-cta-primary"
-                className="inline-flex items-center justify-center rounded-[10px] bg-white text-[#171717] hover:bg-[#F5F5F2] text-[14px] sm:text-[14.5px] font-medium px-5 py-3 sm:py-2.5 shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all hover:-translate-y-[1px]"
+                className="inline-flex items-center justify-center rounded-[10px] bg-white text-ink hover:bg-paper text-[14px] sm:text-[14.5px] font-medium px-5 py-3 sm:py-2.5 shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-all hover:-translate-y-[1px]"
               >
                 {primaryCta.label}
               </Link>
@@ -124,11 +124,11 @@ export default function Landing() {
             {FLOATING_TASKS.map((t, idx) => (
               <div
                 key={t.title}
-                className={`flex sm:inline-flex items-center gap-2 sm:gap-2.5 rounded-[10px] bg-[#14261E]/70 backdrop-blur-md border border-white/20 px-3.5 sm:px-4 py-2.5 text-[12px] sm:text-[13px] shadow-[0_8px_24px_rgba(0,0,0,0.18)] ${
+                className={`flex sm:inline-flex items-center gap-2 sm:gap-2.5 rounded-[10px] bg-[#0A2C51]/70 backdrop-blur-md border border-white/20 px-3.5 sm:px-4 py-2.5 text-[12px] sm:text-[13px] shadow-[0_8px_24px_rgba(0,0,0,0.18)] ${
                   idx === 1 ? "lg:-translate-x-3" : ""
                 }`}
               >
-                <span className="size-2 rounded-full bg-[#4ADE80] shadow-[0_0_8px_#4ADE80] shrink-0" />
+                <span className="size-2 rounded-full bg-[#80CFFF] shadow-[0_0_8px_#80CFFF] shrink-0" />
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
                   <span className="text-white/70 shrink-0">{t.label}</span>
                   <span className="text-white font-medium">{t.title}</span>
@@ -138,7 +138,7 @@ export default function Landing() {
           </div>
         </div>
 
-        {/* Pixel-dithered bottom edge melting cleanly into #F5F5F2 paper */}
+        {/* Pixel-dithered bottom edge melting cleanly into #F5F8FF paper */}
         <HeroPixelFadeBottom />
       </section>
     </div>

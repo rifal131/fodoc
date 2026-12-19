@@ -36,15 +36,15 @@ export default function Navbar() {
         }`
       : `px-3 py-1.5 text-[14px] rounded-[8px] transition-colors duration-150 ${
           isActive
-            ? "bg-black/[0.06] text-[#171717] font-medium"
-            : "text-[#6E6D6A] hover:text-[#171717]"
+            ? "bg-blue-50 text-blue-800 font-semibold"
+            : "text-ink-secondary hover:text-ink"
         }`;
 
   const mobileLinkClass = ({ isActive }) =>
     `block px-3.5 py-2.5 text-[14px] rounded-[10px] transition-colors ${
       isActive
-        ? "bg-black/[0.06] text-[#171717] font-medium"
-        : "text-[#6E6D6A] hover:text-[#171717] hover:bg-black/[0.03]"
+        ? "bg-blue-50 text-blue-800 font-semibold"
+        : "text-ink-secondary hover:text-ink hover:bg-black/[0.03]"
     }`;
 
   const handleLogout = async () => {
@@ -60,7 +60,7 @@ export default function Navbar() {
       className={`sticky top-0 z-40 transition-all duration-200 ${
         isHeroOverlay
           ? "bg-transparent border-b border-transparent"
-          : "bg-[#F5F5F2]/95 backdrop-blur-md border-b border-black/[0.06]"
+          : "bg-white/95 backdrop-blur-md border-b border-black/[0.06]"
       }`}
     >
       <div className="max-w-[1180px] mx-auto px-4 sm:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
@@ -125,7 +125,7 @@ export default function Navbar() {
                 className={
                   isHeroOverlay
                     ? "px-3.5 py-2 text-[14px] rounded-[10px] bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white transition-colors"
-                    : "px-3 py-1.5 text-[14px] text-[#6E6D6A] hover:text-[#171717] transition-colors"
+                    : "px-3 py-1.5 text-[14px] text-ink-secondary hover:text-ink transition-colors"
                 }
               >
                 Masuk
@@ -136,7 +136,7 @@ export default function Navbar() {
                 data-testid="nav-register"
                 className={
                   isHeroOverlay
-                    ? "px-4 py-2 text-[14px] font-medium rounded-[10px] bg-white text-[#171717] hover:bg-[#F5F5F2] shadow-md transition-colors inline-flex items-center"
+                    ? "px-4 py-2 text-[14px] font-medium rounded-[10px] bg-white text-ink hover:bg-paper shadow-md transition-colors inline-flex items-center"
                     : "cta-btn-dark px-4 py-2 text-[14px] inline-flex items-center"
                 }
               >
@@ -213,7 +213,7 @@ export default function Navbar() {
                   className={`relative size-9 rounded-[10px] border grid place-items-center transition-colors cursor-pointer ${
                     isHeroOverlay
                       ? "bg-white/20 backdrop-blur-md border-white/30 text-white hover:bg-white/30"
-                      : "border-black/[0.08] bg-white hover:border-black/[0.18] text-[#171717]"
+                      : "border-black/[0.08] bg-white hover:border-black/[0.18] text-ink"
                   }`}
                   title="Notifikasi Foto Baru"
                 >
@@ -221,7 +221,7 @@ export default function Navbar() {
                   {unread > 0 && (
                     <span
                       data-testid="notifications-unread-badge"
-                      className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-[#171717] text-white font-mono text-[10px] font-medium"
+                      className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-blue-600 text-white font-mono text-[10px] font-medium"
                     >
                       {unread > 9 ? "9+" : unread}
                     </span>
@@ -237,14 +237,14 @@ export default function Navbar() {
                 <div className="flex flex-col items-end">
                   <span
                     className={`text-[13px] font-medium leading-tight ${
-                      isHeroOverlay ? "text-white drop-shadow-xs" : "text-[#171717]"
+                      isHeroOverlay ? "text-white drop-shadow-xs" : "text-ink"
                     }`}
                   >
                     {user.name}
                   </span>
                   <span
                     className={`font-mono text-[10px] uppercase tracking-wider ${
-                      isHeroOverlay ? "text-white/75" : "text-[#8F8E8B]"
+                      isHeroOverlay ? "text-white/75" : "text-ink-faint"
                     }`}
                   >
                     {userRoleLabel(user)}
@@ -255,8 +255,8 @@ export default function Navbar() {
                   data-testid="logout-button"
                   className={`size-9 rounded-[10px] border grid place-items-center transition-colors cursor-pointer ${
                     isHeroOverlay
-                      ? "bg-white/95 border-white text-[#171717] hover:bg-red-50 hover:text-red-600 shadow-sm"
-                      : "border-black/[0.08] bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-[#6E6D6A]"
+                      ? "bg-white/95 border-white text-ink hover:bg-blue-50 hover:text-blue-600 shadow-sm"
+                      : "border-black/[0.08] bg-white hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 text-ink-secondary"
                   }`}
                   title="Keluar dari akun"
                 >
@@ -275,7 +275,7 @@ export default function Navbar() {
               data-testid="nav-register-mobile"
               className={
                 isHeroOverlay
-                  ? "px-3 py-1.5 text-[12.5px] font-medium rounded-[9px] bg-white text-[#171717] shadow-md whitespace-nowrap"
+                  ? "px-3 py-1.5 text-[12.5px] font-medium rounded-[9px] bg-white text-ink shadow-md whitespace-nowrap"
                   : "cta-btn-dark px-3 py-1.5 text-[12.5px] whitespace-nowrap"
               }
             >
@@ -288,13 +288,13 @@ export default function Navbar() {
                 className={`relative size-9 rounded-[9px] border grid place-items-center ${
                   isHeroOverlay
                     ? "bg-white/20 backdrop-blur-md border-white/30 text-white"
-                    : "border-black/[0.1] bg-white text-[#171717]"
+                    : "border-black/[0.1] bg-white text-ink"
                 }`}
                 title="Notifikasi"
               >
                 <Bell className="size-4" />
                 {unread > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 grid place-items-center rounded-full bg-[#171717] text-white font-mono text-[10px]">
+                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 grid place-items-center rounded-full bg-blue-600 text-white font-mono text-[10px]">
                     {unread > 9 ? "9+" : unread}
                   </span>
                 )}
@@ -308,8 +308,8 @@ export default function Navbar() {
             aria-label="Toggle menu"
             className={`size-9 rounded-[9px] border grid place-items-center cursor-pointer ${
               isHeroOverlay
-                ? "bg-white/95 border-white text-[#171717] shadow-sm"
-                : "border-black/[0.1] bg-white text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                ? "bg-white/95 border-white text-ink shadow-sm"
+                : "border-black/[0.1] bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
             }`}
           >
             {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
@@ -319,7 +319,7 @@ export default function Navbar() {
 
       {/* Mobile Dropdown Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-black/[0.06] bg-[#FCFCFA] px-4 py-4 space-y-1 shadow-xl max-h-[calc(100vh-64px)] overflow-y-auto">
+        <div className="md:hidden border-t border-black/[0.06] bg-white px-4 py-4 space-y-1 shadow-xl max-h-[calc(100vh-64px)] overflow-y-auto">
           {!user ? (
             <>
               <NavLink to="/" end onClick={() => setMobileOpen(false)} className={mobileLinkClass}>
@@ -339,8 +339,8 @@ export default function Navbar() {
             <>
               <div className="px-3.5 py-2 mb-2 border-b border-black/[0.06] flex items-center justify-between">
                 <div>
-                  <div className="text-sm font-medium text-[#171717]">{user.name}</div>
-                  <div className="font-mono text-[11px] text-[#8F8E8B] uppercase">{userRoleLabel(user)}</div>
+                  <div className="text-sm font-medium text-ink">{user.name}</div>
+                  <div className="font-mono text-[11px] text-ink-faint uppercase">{userRoleLabel(user)}</div>
                 </div>
               </div>
 
@@ -395,7 +395,7 @@ export default function Navbar() {
 
               <button
                 onClick={handleLogout}
-                className="w-full mt-2 px-3.5 py-2.5 text-left text-[14px] text-red-600 hover:bg-red-50 rounded-[10px] flex items-center gap-2"
+                className="w-full mt-2 px-3.5 py-2.5 text-left text-[14px] text-blue-600 hover:bg-blue-50 rounded-[10px] flex items-center gap-2"
               >
                 <LogOut className="size-4" />
                 Keluar dari Akun

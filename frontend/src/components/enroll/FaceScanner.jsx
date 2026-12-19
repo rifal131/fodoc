@@ -1,3 +1,4 @@
+import { isAndroid } from "@/mobile/platform";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { VideoOff, Loader2, Camera, ShieldCheck, Eye, AlertCircle } from "lucide-react";
 import { POSES } from "./poses";
@@ -26,15 +27,29 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
 
   useEffect(() => {
     let stream;
-    navigator.mediaDevices?.getUserMedia({ video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } }, audio: false })
+    let stopped = false;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCamError("Kamera tidak tersedia. Gunakan opsi Unggah 3 Foto.");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } }, audio: false })
       .then((s) => {
+        if (stopped) {
+          s.getTracks().forEach((track) => track.stop());
+          return;
+        }
         stream = s;
         if (videoRef.current) {
           videoRef.current.srcObject = s;
         }
       })
       .catch(() => setCamError("Kamera tidak dapat diakses. Mohon izinkan akses kamera perangkat untuk melanjutkan registrasi."));
-    return () => stream?.getTracks().forEach((t) => t.stop());
+    const shots = shotsRef;
+    return () => {
+      stopped = true;
+      stream?.getTracks().forEach((t) => t.stop());
+      Object.values(shots.current).forEach((shot) => URL.revokeObjectURL(shot.url));
+    };
   }, []);
 
   const capture = useCallback(() => {
@@ -56,6 +71,7 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
     setTimeout(() => setFlash(false), 240);
 
     c.toBlob((blob) => {
+      if (!videoRef.current || !blob) return;
       shotsRef.current = { ...shotsRef.current, [pose.angle]: { blob, url: URL.createObjectURL(blob) } };
       setUi((u) => ({ ...u, shots: shotsRef.current, stage: stageRef.current, hold: 0, status: "cooldown", blinkDone: false }));
       if (stageRef.current >= POSES.length) {
@@ -83,7 +99,7 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
           // Jeda antar pose agar user punya waktu membaca instruksi dan mulai menoleh
           holdRef.current = null;
           setUi((u) => ({ ...u, stage, hold: 0, status: "cooldown", blinkDone: false }));
-        } else if (now > lastVideoTsRef.current + 30) {
+        } else if (now > lastVideoTsRef.current + (isAndroid ? 80 : 30)) {
           lastVideoTsRef.current = now;
           let status = "noface";
           const currentPose = POSES[stage];
@@ -156,7 +172,7 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
   if (camError) {
     return (
       <div data-testid="camera-error" className="text-center text-white/80 py-16">
-        <VideoOff className="w-10 h-10 mx-auto mb-4 text-red-400" />
+        <VideoOff className="w-10 h-10 mx-auto mb-4 text-blue-400" />
         <p className="font-mono text-xs max-w-sm mx-auto">{camError}</p>
       </div>
     );
@@ -174,6 +190,7 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
     if (distanceStatus === "too_far") return "Dekatkan Wajah ke Kamera";
     if (distanceStatus === "too_close") return "Mundurkan Wajah Sedikit";
     if (ui.status === "need_blink") return "Kedipkan Mata Anda Sekali";
+    if (isAndroid && pose.angle === "front") return "Tatap kamera dan berkedip";
     return pose.instruction;
   };
 
@@ -190,8 +207,8 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
     if (distanceStatus === "too_close") return "Wajah terlalu dekat. Mundurkan sedikit agar seluruh fitur wajah muat di bingkai.";
     if (ui.status === "need_blink") return "Deteksi keaktifan (Liveness): Kedipkan mata Anda sekali untuk membuka pose depan.";
     if (ui.status === "adjust") {
-      if (pose.angle === "right") return "Belum cukup menoleh — putar kepala ke KANAN sekitar 25°-30° sampai bingkai hijau…";
-      if (pose.angle === "left") return "Belum cukup menoleh — putar kepala ke KIRI sekitar 25°-30° sampai bingkai hijau…";
+      if (pose.angle === "right") return "Belum cukup menoleh — putar kepala ke KANAN sekitar 25°-30° sampai bingkai berubah biru muda…";
+      if (pose.angle === "left") return "Belum cukup menoleh — putar kepala ke KIRI sekitar 25°-30° sampai bingkai berubah biru muda…";
       return "Hadapkan wajah lurus menghadap kamera…";
     }
     if (ui.status === "hold") return "Posisi tepat! Tahan sebentar jangan bergerak…";
@@ -202,14 +219,14 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
     <div className="w-full flex flex-col items-center gap-4 sm:gap-6" data-testid="face-scanner">
       {/* Live Distance & Biometric Status Badge */}
       <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 sm:px-4 py-1.5 text-center backdrop-blur-md shadow-xs">
-        <ShieldCheck className="size-3.5 sm:size-4 text-emerald-400 shrink-0" />
+        <ShieldCheck className="size-3.5 sm:size-4 text-sky-400 shrink-0" />
         <span className="font-mono text-[10.5px] sm:text-[11px] text-slate-300">
           Jarak:{" "}
           <span
             className={
               distanceStatus === "too_far" || distanceStatus === "too_close"
-                ? "text-amber-400 font-bold"
-                : "text-emerald-400 font-bold"
+                ? "text-slate-400 font-bold"
+                : "text-sky-400 font-bold"
             }
           >
             {distanceStatus === "too_far"
@@ -226,11 +243,11 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
         <div
           className={`relative w-full aspect-[4/5] rounded-[24px] overflow-hidden bg-neutral-900 border-2 transition-all duration-300 shadow-2xl ${
             ui.status === "hold" || done
-              ? "border-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.35)]"
+              ? "border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.35)]"
               : failed
-              ? "border-red-500/80 shadow-[0_0_20px_rgba(239,68,68,0.25)]"
+              ? "border-blue-500/80 shadow-[0_0_20px_rgba(25,87,190,0.25)]"
               : distanceStatus !== "ok"
-              ? "border-amber-400/80"
+              ? "border-slate-400/80"
               : "border-white/20"
           }`}
         >
@@ -264,9 +281,9 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
             <div
               className={`w-[64%] h-[68%] rounded-[50%] border-2 transition-colors duration-300 ${
                 ui.status === "hold" || done
-                  ? "border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.45)] bg-emerald-500/5"
+                  ? "border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.45)] bg-sky-500/5"
                   : distanceStatus !== "ok"
-                  ? "border-amber-400/85 border-dashed"
+                  ? "border-slate-400/85 border-dashed"
                   : "border-sky-400/80 border-dashed shadow-[0_0_15px_rgba(56,189,248,0.2)]"
               }`}
             >
@@ -282,7 +299,7 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
           {/* Bottom inside pill */}
           <div className="absolute inset-x-0 bottom-3 flex justify-center pointer-events-none">
             <div
-              className="whitespace-nowrap font-mono text-[11px] sm:text-xs text-emerald-300 bg-black/75 backdrop-blur-md px-3.5 py-1 rounded-full border border-emerald-500/40 shadow-lg"
+              className="whitespace-nowrap font-mono text-[11px] sm:text-xs text-sky-300 bg-black/75 backdrop-blur-md px-3.5 py-1 rounded-full border border-sky-500/40 shadow-lg"
               data-testid="scanner-percent"
             >
               Pose {Math.min(ui.stage + 1, 3)} dari 3 ({Math.round(progress * 100)}%)
@@ -293,7 +310,7 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
         {/* Sleek Linear Progress Bar directly below camera */}
         <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden" data-testid="scanner-progress-bar">
           <div
-            className="h-full rounded-full bg-emerald-400 transition-all duration-150"
+            className="h-full rounded-full bg-sky-400 transition-all duration-150"
             style={{ width: `${Math.min(100, Math.round(progress * 100))}%` }}
           />
         </div>
@@ -306,12 +323,12 @@ export const FaceScanner = ({ onComplete, busy, failed, errorMessage }) => {
           data-testid="scanner-instruction"
         >
           {ui.status === "need_blink" && <Eye className="size-5 sm:size-6 text-sky-400 animate-pulse inline shrink-0" />}
-          {failed && <AlertCircle className="size-5 sm:size-6 text-red-400 inline shrink-0" />}
+          {failed && <AlertCircle className="size-5 sm:size-6 text-blue-400 inline shrink-0" />}
           <span>{getInstruction()}</span>
         </h2>
         <p
           className={`mt-2 text-[11.5px] sm:text-sm font-mono leading-relaxed break-words ${
-            failed ? "text-red-200 font-semibold bg-red-950/70 p-3 rounded-xl border border-red-800/80" : "text-slate-300"
+            failed ? "text-blue-200 font-semibold bg-blue-950/70 p-3 rounded-xl border border-blue-800/80" : "text-slate-300"
           }`}
           data-testid="scanner-status"
         >

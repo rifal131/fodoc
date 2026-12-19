@@ -1,6 +1,7 @@
 // craco.config.js
 const path = require("path");
-require("dotenv").config();
+// Let react-scripts apply .env.production before the local .env on release builds.
+if (process.env.NODE_ENV !== "production") require("dotenv").config();
 
 function makeDevServerV5Compatible(devServerConfig) {
   const {

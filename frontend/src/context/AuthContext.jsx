@@ -1,3 +1,4 @@
+import { isAndroid } from "@/mobile/platform";
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import api from "@/lib/api";
 
@@ -13,7 +14,11 @@ export function AuthProvider({ children }) {
 
   const refresh = useCallback(async () => {
     try {
-      const { data } = await api.get("/auth/me");
+      if (isAndroid && !localStorage.getItem("fodoc_token")) {
+        setUser(false);
+        return;
+      }
+      const { data } = await api.get("/auth/me", isAndroid ? { timeout: 10000 } : undefined);
       setUser(data);
     } catch {
       setUser(false);
@@ -72,8 +77,8 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
-    leaving.current = true; // hentikan sinyal online dulu supaya status langsung merah
-    try { await api.post("/auth/logout"); } catch {}
+    leaving.current = true; // hentikan sinyal online dulu supaya status langsung diperbarui
+    try { await api.post("/auth/logout", null, isAndroid ? { timeout: 5000 } : undefined); } catch {}
     localStorage.removeItem("fodoc_token");
     setUser(false);
   };

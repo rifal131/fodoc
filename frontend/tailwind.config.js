@@ -22,15 +22,15 @@ module.exports = {
       },
       colors: {
         paper: {
-          DEFAULT: "#F5F5F2",
-          card: "#FCFCFA",
-          soft: "#FBFBF8",
-          back: "#F7F7F4",
+          DEFAULT: "#F5F8FF",
+          card: "#FFFFFF",
+          soft: "#F1F6FF",
+          back: "#EDF4FF",
         },
         ink: {
-          DEFAULT: "#171717",
-          secondary: "#6E6D6A",
-          faint: "#8F8E8B",
+          DEFAULT: "#122F52",
+          secondary: "#506783",
+          faint: "#607590",
         },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",

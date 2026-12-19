@@ -2,23 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
 :root {
-  --paper: #F5F5F2;
-  --paper-card: #FCFCFA;
-  --paper-soft: #FBFBF8;
-  --ink: #171717;
-  --ink-secondary: #6E6D6A;
-  --ink-faint: #8F8E8B;
+  --blue: #155ed4;
+  --blue-deep: #104ba9;
+  --blue-soft: #e5efff;
+  --blue-line: #d7e4f5;
+  --paper: #F5F8FF;
+  --paper-card: #FFFFFF;
+  --paper-soft: #F1F6FF;
+  --ink: #122F52;
+  --ink-secondary: #506783;
+  --ink-faint: #607590;
   --hairline: rgba(0, 0, 0, 0.08);
 }
 
 html,
 body,
 #root {
-  background-color: #F5F5F2;
-  color: #171717;
+  background-color: var(--paper);
+  color: var(--ink);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -54,25 +56,25 @@ body,
 
 @layer base {
   :root {
-    --background: 60 11% 95%;
-    --foreground: 0 0% 9%;
-    --card: 60 20% 99%;
-    --card-foreground: 0 0% 9%;
+    --background: 222 100% 98%;
+    --foreground: 213 64% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 213 64% 20%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
-    --primary: 0 0% 15%;
+    --popover-foreground: 213 64% 20%;
+    --primary: 217 82% 46%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 60 8% 92%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 60 8% 92%;
-    --muted-foreground: 45 2% 42%;
-    --accent: 60 8% 91%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 72% 51%;
+    --secondary: 217 100% 95%;
+    --secondary-foreground: 213 64% 20%;
+    --muted: 217 100% 95%;
+    --muted-foreground: 213 24% 40%;
+    --accent: 217 100% 95%;
+    --accent-foreground: 213 64% 20%;
+    --destructive: 213 64% 20%;
     --destructive-foreground: 0 0% 100%;
-    --border: 60 5% 88%;
-    --input: 60 5% 84%;
-    --ring: 0 0% 15%;
+    --border: 214 55% 90%;
+    --input: 214 45% 83%;
+    --ring: 217 82% 46%;
     --radius: 0.75rem;
   }
 
@@ -81,23 +83,23 @@ body,
   }
 
   body {
-    background-color: #F5F5F2;
-    color: #171717;
+    background-color: var(--paper);
+    color: var(--ink);
   }
 }
 
-/* Cofounder.co Tactile Glossy Charcoal CTA Button */
+/* Primary actions */
 .cta-btn-dark {
-  background: linear-gradient(180deg, #3D3D3D 0%, #242424 100%);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(0, 0, 0, 0.65);
+  background: var(--blue);
+  box-shadow: 0 3px 9px #155ed42b;
+  border: 1px solid transparent;
   border-radius: 10px;
   color: #FFFFFF;
   font-weight: 500;
-  transition: filter 160ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms ease;
+  transition: background 160ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms ease;
 }
 .cta-btn-dark:hover:not(:disabled) {
-  filter: brightness(1.1);
+  background: var(--blue-deep);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
@@ -108,21 +110,21 @@ body,
 /* Cofounder.co Crisp White Paper Secondary Button */
 .cta-btn-light {
   background: #FFFFFF;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--blue-line);
   border-radius: 10px;
-  color: #171717;
+  color: var(--ink);
   font-weight: 500;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 .cta-btn-light:hover:not(:disabled) {
-  background: #FBFBF8;
-  border-color: rgba(0, 0, 0, 0.18);
+  background: #F1F6FF;
+  border-color: var(--blue);
 }
 
 /* Cofounder.co Subtle Grid Background (Footer & Highlight Zones) */
 .cofounder-grid-bg {
-  background-color: #F5F5F2;
+  background-color: var(--paper);
   background-image:
     linear-gradient(to right, rgba(0, 0, 0, 0.032) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(0, 0, 0, 0.032) 1px, transparent 1px);
@@ -131,12 +133,12 @@ body,
 
 /* Cofounder.co Frosted Frame (tanpa 3D rotate agar tombol di dalam selalu responsif saat diklik) */
 .cofounder-holo-card {
-  background: rgba(251, 251, 248, 0.88);
+  background: rgba(255, 255, 255, 0.94);
   box-shadow:
     0 0 0.357px 1.5px rgba(255, 255, 255, 0.4) inset,
     0 2px 0 0 #FFFFFF inset,
     0 2px 12px rgba(0, 0, 0, 0.08),
-    0 0 0 4px rgba(232, 231, 230, 0.45);
+    0 0 0 4px rgba(211, 226, 247, 0.45);
   transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease;
 }
 .cofounder-holo-card:hover {
@@ -145,7 +147,7 @@ body,
     0 0 0.357px 1.5px rgba(255, 255, 255, 0.5) inset,
     0 2px 0 0 #FFFFFF inset,
     0 14px 30px rgba(0, 0, 0, 0.11),
-    0 0 0 4px rgba(232, 231, 230, 0.55);
+    0 0 0 4px rgba(211, 226, 247, 0.55);
 }
 
 /* Clean editorial inputs */
@@ -159,7 +161,7 @@ select {
   border-radius: 10px;
   border: 1px solid rgba(0, 0, 0, 0.12);
   background-color: #FFFFFF;
-  color: #171717;
+  color: var(--ink);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -171,6 +173,6 @@ input[type="date"]:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: #171717;
-  box-shadow: 0 0 0 3px rgba(23, 23, 23, 0.08);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #155ed41f;
 }

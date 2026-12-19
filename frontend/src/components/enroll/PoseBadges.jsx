@@ -11,14 +11,14 @@ export const PoseBadges = ({ shots, stage }) => (
           data-testid={`pose-badge-${p.angle}`}
           className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border text-[10.5px] sm:text-[11px] font-mono uppercase tracking-[0.08em] sm:tracking-[0.15em] transition-colors duration-300 ${
             done
-              ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
+              ? "border-sky-500 bg-sky-500/15 text-sky-300"
               : i === stage
               ? "border-white text-white"
               : "border-white/20 text-white/40"
           }`}
         >
           {done ? (
-            <span className="w-4 h-4 rounded-full bg-emerald-500 grid place-items-center animate-[pop_300ms_ease-out] shrink-0">
+            <span className="w-4 h-4 rounded-full bg-sky-500 grid place-items-center animate-[pop_300ms_ease-out] shrink-0">
               <Check className="w-3 h-3 text-black" strokeWidth={3} />
             </span>
           ) : (

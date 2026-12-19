@@ -1,3 +1,4 @@
+import { isAndroid, saveDocument } from "@/mobile/platform";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { formatApiError } from "@/lib/api";
@@ -46,16 +47,16 @@ function formatLastSeen(p) {
     : "Aktif lebih dari 30 hari lalu";
 }
 
-// Titik status: hijau = sedang membuka FODOC, merah = tidak sedang membuka
+// Titik status: biru = sedang membuka FODOC, abu-abu = tidak sedang membuka
 function PresenceDot({ online }) {
   return (
     <span className="relative inline-flex size-2.5 shrink-0" aria-hidden="true">
       {online && (
-        <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />
+        <span className="absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-60 motion-safe:animate-ping" />
       )}
       <span
         className={`relative inline-flex size-2.5 rounded-full ring-2 ring-white ${
-          online ? "bg-emerald-500" : "bg-red-500"
+          online ? "bg-sky-500" : "bg-slate-400"
         }`}
       />
     </span>
@@ -85,7 +86,7 @@ function PaginationBar({ page, totalItems, pageSize = PAGE_SIZE, onChange }) {
 
   return (
     <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 px-1">
-      <div className="font-mono text-[11.5px] text-[#8F8E8B]">
+      <div className="font-mono text-[11.5px] text-ink-faint">
         Menampilkan {startItem}–{endItem} dari {totalItems} data (Hal. {page}/{totalPages})
       </div>
       <div className="flex flex-wrap items-center gap-1">
@@ -94,14 +95,14 @@ function PaginationBar({ page, totalItems, pageSize = PAGE_SIZE, onChange }) {
           onClick={() => onChange(Math.max(1, page - 1))}
           disabled={page <= 1}
           aria-label="Halaman sebelumnya"
-          className="h-8 px-2.5 rounded-[8px] border border-black/[0.1] bg-white text-[#171717] hover:bg-[#F5F5F2] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer"
+          className="h-8 px-2.5 rounded-[8px] border border-black/[0.1] bg-white text-ink hover:bg-paper disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer"
         >
           <ChevronLeft className="size-3.5" />
         </button>
 
         {items.map((it, idx) =>
           it === "..." ? (
-            <span key={`dots-${idx}`} className="px-1.5 font-mono text-[12px] text-[#8F8E8B]">
+            <span key={`dots-${idx}`} className="px-1.5 font-mono text-[12px] text-ink-faint">
               …
             </span>
           ) : (
@@ -111,8 +112,8 @@ function PaginationBar({ page, totalItems, pageSize = PAGE_SIZE, onChange }) {
               onClick={() => onChange(it)}
               className={`min-w-[32px] h-8 px-2 rounded-[8px] font-mono text-[12px] border transition-colors cursor-pointer ${
                 it === page
-                  ? "bg-[#171717] text-white border-[#171717] font-medium"
-                  : "bg-white text-[#171717] border-black/[0.1] hover:bg-[#F5F5F2]"
+                  ? "bg-ink text-white border-ink font-medium"
+                  : "bg-white text-ink border-black/[0.1] hover:bg-paper"
               }`}
             >
               {it}
@@ -125,7 +126,7 @@ function PaginationBar({ page, totalItems, pageSize = PAGE_SIZE, onChange }) {
           onClick={() => onChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
           aria-label="Halaman berikutnya"
-          className="h-8 px-2.5 rounded-[8px] border border-black/[0.1] bg-white text-[#171717] hover:bg-[#F5F5F2] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer"
+          className="h-8 px-2.5 rounded-[8px] border border-black/[0.1] bg-white text-ink hover:bg-paper disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer"
         >
           <ChevronRight className="size-3.5" />
         </button>
@@ -388,6 +389,7 @@ export default function Admin() {
       "41523010007,Nur Rifal,UNIVERSITAS MERCU BUANA,Teknik Informatika,Aktif\n" +
       "41523010012,Harari Zuhdi,UNIVERSITAS MERCU BUANA,Teknik Informatika,Aktif\n" +
       "41523010006,Vikry Aldiansyah,UNIVERSITAS MERCU BUANA,Teknik Informatika,Aktif\n";
+    if (isAndroid) return saveDocument({ csv: csvContent });
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -485,7 +487,7 @@ export default function Admin() {
 
   if (!stats) {
     return (
-      <div className="p-16 text-center text-[#8F8E8B] font-mono text-[12px] animate-pulse">
+      <div className="p-16 text-center text-ink-faint font-mono text-[12px] animate-pulse">
         Memuat Panel Administrasi FODOC...
       </div>
     );
@@ -496,13 +498,13 @@ export default function Admin() {
       {/* Header */}
       <div className="mb-7 sm:mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="font-mono text-[11px] sm:text-[12px] text-[#8F8E8B] mb-2">
+          <div className="font-mono text-[11px] sm:text-[12px] text-ink-faint mb-2">
             Pusat Kontrol Sistem, ACC Panitia &amp; Data Mahasiswa UMB
           </div>
-          <h1 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
-            Admin <span className="text-[#8F8E8B]">Dashboard</span>
+          <h1 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] tracking-[-0.025em] text-ink">
+            Admin <span className="text-ink-faint">Dashboard</span>
           </h1>
-          <p className="text-[13.5px] sm:text-[14px] text-[#6E6D6A] mt-2">
+          <p className="text-[13.5px] sm:text-[14px] text-ink-secondary mt-2">
             Kelola persetujuan panitia acara, data master mahasiswa Universitas Mercu Buana, dan konfigurasi sistem.
           </p>
         </div>
@@ -518,61 +520,75 @@ export default function Admin() {
         </button>
       </div>
 
+      {isAndroid && (
+        <nav className="fd-filters" aria-label="Bagian administrasi">
+          {[
+            ["panitia-approval-section", "Panitia"], ["admin-events-section", "Acara"],
+            ["pddikti-master-section", "Mahasiswa"], ["settings-section", "Pengaturan"],
+            ["feedback-section", "Umpan balik"], ["users-table", "Pengguna"],
+          ].map(([section, title]) => (
+            <button key={section} onClick={() => document.getElementById(section)?.scrollIntoView()}>
+              {title}
+            </button>
+          ))}
+        </nav>
+      )}
+
       {/* METRIC STATS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 mb-8 sm:mb-12" data-testid="admin-stats-grid">
         <StackedCard accent="ink" category="Total Pengguna" meta="AKUN" bodyClassName="p-3.5 sm:p-5">
-          <div className="font-mono text-[26px] sm:text-[32px] font-medium text-[#171717] leading-none">{stats.users_total}</div>
-          <div className="text-[10.5px] sm:text-[11px] text-[#8F8E8B] font-mono mt-2">
+          <div className="font-mono text-[26px] sm:text-[32px] font-medium text-ink leading-none">{stats.users_total}</div>
+          <div className="text-[10.5px] sm:text-[11px] text-ink-faint font-mono mt-2">
             {stats.mahasiswa} Mhs · {stats.non_mahasiswa ?? 0} Non-Mhs · {stats.panitia} Panitia
           </div>
         </StackedCard>
 
-        <StackedCard accent="amber" category="Panitia Menunggu ACC" meta="PERSETUJUAN" bodyClassName="p-3.5 sm:p-5">
-          <div className="font-mono text-[26px] sm:text-[32px] font-medium text-amber-700 leading-none">
+        <StackedCard accent="steel" category="Panitia Menunggu ACC" meta="PERSETUJUAN" bodyClassName="p-3.5 sm:p-5">
+          <div className="font-mono text-[26px] sm:text-[32px] font-medium text-slate-700 leading-none">
             {stats.pending_panitia ?? pendingPanitia.length}
           </div>
-          <div className="text-[10.5px] sm:text-[11px] text-[#8F8E8B] font-mono mt-2">Perlu tinjauan Admin</div>
+          <div className="text-[10.5px] sm:text-[11px] text-ink-faint font-mono mt-2">Perlu tinjauan Admin</div>
         </StackedCard>
 
-        <StackedCard accent="cyan" category="Data Mahasiswa UMB" meta="VERIFIKASI" bodyClassName="p-3.5 sm:p-5">
-          <div className="font-mono text-[26px] sm:text-[32px] font-medium text-[#171717] leading-none">
+        <StackedCard accent="sky" category="Data Mahasiswa UMB" meta="VERIFIKASI" bodyClassName="p-3.5 sm:p-5">
+          <div className="font-mono text-[26px] sm:text-[32px] font-medium text-ink leading-none">
             {stats.pddikti_count ?? pddiktiList.length}
           </div>
-          <div className="text-[10.5px] sm:text-[11px] text-[#8F8E8B] font-mono mt-2">Data NIM &amp; Nama terdaftar</div>
+          <div className="text-[10.5px] sm:text-[11px] text-ink-faint font-mono mt-2">Data NIM &amp; Nama terdaftar</div>
         </StackedCard>
 
-        <StackedCard accent="green" category="Status COCOK" meta="TERDISTRIBUSI" bodyClassName="p-3.5 sm:p-5">
-          <div className="font-mono text-[26px] sm:text-[32px] font-medium text-emerald-700 leading-none">
+        <StackedCard accent="royal" category="Status COCOK" meta="TERDISTRIBUSI" bodyClassName="p-3.5 sm:p-5">
+          <div className="font-mono text-[26px] sm:text-[32px] font-medium text-sky-700 leading-none">
             {stats.faces_cocok ?? stats.matches_total}
           </div>
-          <div className="text-[10.5px] sm:text-[11px] text-[#8F8E8B] font-mono mt-2">
+          <div className="text-[10.5px] sm:text-[11px] text-ink-faint font-mono mt-2">
             {stats.enrolled_students} Wajah 3 Pose · {stats.faces_perlu_cek ?? 0} Cek
           </div>
         </StackedCard>
       </div>
 
       {/* PERSETUJUAN (ACC) AKUN PANITIA */}
-      <div className="mb-10 sm:mb-12" data-testid="panitia-approval-section">
+      <div className="mb-10 sm:mb-12" id="panitia-approval-section" data-testid="panitia-approval-section">
         <StackedCard
-          accent="amber"
+          accent="steel"
           category="Keamanan Akses Panitia"
           meta={`${pendingPanitia.length} MENUNGGU ACC`}
           bodyClassName="p-4 sm:p-7"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-black/[0.06]">
             <div>
-              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717] flex items-center gap-2">
-                <UserCheck className="size-5 text-amber-700 shrink-0" />
+              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-ink flex items-center gap-2">
+                <UserCheck className="size-5 text-slate-700 shrink-0" />
                 <span>Persetujuan Akun Panitia (ACC Admin)</span>
               </h2>
-              <p className="text-[13px] sm:text-[13.5px] text-[#6E6D6A] mt-1">
+              <p className="text-[13px] sm:text-[13.5px] text-ink-secondary mt-1">
                 Periksa asal kepanitiaan &amp; email pendaftar sebelum memberi izin mengunggah foto dokumentasi acara kampus.
               </p>
             </div>
           </div>
 
           {pendingPanitia.length === 0 ? (
-            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.06] p-5 text-center text-[13px] font-mono text-[#8F8E8B]">
+            <div className="rounded-[12px] bg-paper border border-black/[0.06] p-5 text-center text-[13px] font-mono text-ink-faint">
               Tidak ada permohonan akun Panitia yang menunggu persetujuan saat ini.
             </div>
           ) : (
@@ -581,29 +597,29 @@ export default function Admin() {
                 <div
                   key={p.id}
                   data-testid={`pending-panitia-${p.id}`}
-                  className="rounded-[14px] border border-amber-200 bg-amber-50/40 p-4 flex flex-col justify-between gap-4"
+                  className="rounded-[14px] border border-slate-200 bg-slate-50/40 p-4 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-[15px] font-semibold text-[#171717]">{p.name}</div>
-                        <div className="font-mono text-[12px] text-[#6E6D6A] break-all">{p.email}</div>
+                        <div className="text-[15px] font-semibold text-ink">{p.name}</div>
+                        <div className="font-mono text-[12px] text-ink-secondary break-all">{p.email}</div>
                       </div>
-                      <span className="shrink-0 font-mono text-[10px] uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                      <span className="shrink-0 font-mono text-[10px] uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
                         PENDING ACC
                       </span>
                     </div>
 
                     <div className="rounded-[10px] bg-white border border-black/[0.07] p-3 space-y-1.5 text-[12.5px]">
                       <div>
-                        <span className="font-mono text-[10.5px] uppercase text-[#8F8E8B] block">
+                        <span className="font-mono text-[10.5px] uppercase text-ink-faint block">
                           Asal Kepanitiaan / Unit
                         </span>
-                        <span className="font-medium text-[#171717]">{p.organization || p.nim || "—"}</span>
+                        <span className="font-medium text-ink">{p.organization || p.nim || "—"}</span>
                       </div>
                       {p.committee_reason && (
                         <div className="pt-1 border-t border-black/[0.05]">
-                          <span className="font-mono text-[10.5px] uppercase text-[#8F8E8B] block">
+                          <span className="font-mono text-[10.5px] uppercase text-ink-faint block">
                             Keterangan / Acara
                           </span>
                           <span className="text-[#52524E] leading-snug">{p.committee_reason}</span>
@@ -628,7 +644,7 @@ export default function Admin() {
                       disabled={busyPanitiaId === p.id}
                       onClick={() => handleRejectPanitia(p.id)}
                       data-testid={`reject-panitia-${p.id}`}
-                      className="cta-btn-light flex-1 py-2 px-3 text-[12.5px] inline-flex items-center justify-center gap-1.5 hover:text-red-600 hover:border-red-200 disabled:opacity-50 cursor-pointer"
+                      className="cta-btn-light flex-1 py-2 px-3 text-[12.5px] inline-flex items-center justify-center gap-1.5 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 cursor-pointer"
                     >
                       <X className="size-3.5" />
                       <span>Tolak</span>
@@ -642,20 +658,20 @@ export default function Admin() {
       </div>
 
       {/* PANTAU & KELOLA ACARA (SEMUA PANITIA) */}
-      <div className="mb-10 sm:mb-12" data-testid="admin-events-section">
+      <div className="mb-10 sm:mb-12" id="admin-events-section" data-testid="admin-events-section">
         <StackedCard
-          accent="green"
+          accent="royal"
           category="Moderasi & Pemantauan Acara"
           meta={`${eventsList.length} ACARA`}
           bodyClassName="p-4 sm:p-7"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-black/[0.06]">
             <div>
-              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717] flex items-center gap-2">
-                <FolderKanban className="size-5 text-emerald-700 shrink-0" />
+              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-ink flex items-center gap-2">
+                <FolderKanban className="size-5 text-sky-700 shrink-0" />
                 <span>Daftar Semua Acara &amp; Pembuatnya</span>
               </h2>
-              <p className="text-[13px] sm:text-[13.5px] text-[#6E6D6A] mt-1">
+              <p className="text-[13px] sm:text-[13.5px] text-ink-secondary mt-1">
                 Pantau acara yang dibuat oleh masing-masing panitia, buka album untuk memeriksa foto, atau hapus acara/foto yang tidak sesuai.
               </p>
             </div>
@@ -678,7 +694,7 @@ export default function Admin() {
               <>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
                   <div className="relative flex-1 max-w-sm">
-                    <Search className="size-3.5 text-[#8F8E8B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="size-3.5 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       placeholder="Cari nama acara, pembuat, atau email..."
@@ -690,14 +706,14 @@ export default function Admin() {
                       className="w-full pl-9 pr-3 py-2 text-[13px]"
                     />
                   </div>
-                  <span className="font-mono text-[11.5px] text-[#8F8E8B]">
+                  <span className="font-mono text-[11.5px] text-ink-faint">
                     Total {filteredEvents.length} acara
                   </span>
                 </div>
 
                 <div className="overflow-x-auto rounded-[12px] border border-black/[0.08]">
                   <table className="w-full min-w-[700px] text-left text-[12.5px]">
-                    <thead className="bg-[#F5F5F2] text-[#8F8E8B] border-b border-black/[0.08] font-mono text-[10.5px] uppercase tracking-wider">
+                    <thead className="bg-paper text-ink-faint border-b border-black/[0.08] font-mono text-[10.5px] uppercase tracking-wider">
                       <tr>
                         <th className="px-4 py-2.5 font-medium">Nama Acara</th>
                         <th className="px-4 py-2.5 font-medium">Dibuat Oleh (Panitia)</th>
@@ -708,34 +724,34 @@ export default function Admin() {
                     </thead>
                     <tbody className="divide-y divide-black/[0.06] bg-white">
                       {pagedEvents.map((ev) => (
-                        <tr key={ev.id} className="hover:bg-[#F5F5F2]/60">
-                          <td className="px-4 py-3 font-medium text-[#171717]">
+                        <tr key={ev.id} className="hover:bg-paper/60">
+                          <td className="px-4 py-3 font-medium text-ink">
                             <div>{ev.name}</div>
                             {ev.description && (
-                              <div className="text-[11.5px] text-[#6E6D6A] font-normal line-clamp-1">
+                              <div className="text-[11.5px] text-ink-secondary font-normal line-clamp-1">
                                 {ev.description}
                               </div>
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <div className="font-medium text-[#171717]">
+                            <div className="font-medium text-ink">
                               {ev.created_by_name || "Tidak diketahui"}
                             </div>
-                            <div className="font-mono text-[11px] text-[#6E6D6A]">
+                            <div className="font-mono text-[11px] text-ink-secondary">
                               {[ev.created_by_email, ev.created_by_org].filter(Boolean).join(" · ") || "—"}
                             </div>
                           </td>
-                          <td className="px-4 py-3 font-mono text-[11.5px] text-[#6E6D6A]">
+                          <td className="px-4 py-3 font-mono text-[11.5px] text-ink-secondary">
                             <div>{ev.date || "—"}</div>
                             <div className="truncate max-w-[180px]">{ev.location || "—"}</div>
                           </td>
-                          <td className="px-4 py-3 font-mono text-[12px] text-[#171717] whitespace-nowrap">
+                          <td className="px-4 py-3 font-mono text-[12px] text-ink whitespace-nowrap">
                             {ev.photo_count ?? 0} foto
                           </td>
                           <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                             <Link
                               to={`/events/${ev.id}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-black/[0.1] bg-white hover:bg-[#F5F5F2] text-[#171717] text-[11.5px] font-medium align-middle"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-black/[0.1] bg-white hover:bg-paper text-ink text-[11.5px] font-medium align-middle"
                               title="Buka & periksa foto acara"
                             >
                               <ExternalLink className="size-3" />
@@ -745,7 +761,7 @@ export default function Admin() {
                               type="button"
                               onClick={() => openAdminEditEvent(ev)}
                               data-testid={`admin-edit-event-${ev.id}`}
-                              className="size-8 rounded-[8px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-[#F5F5F2] hover:text-[#171717] inline-grid place-items-center cursor-pointer align-middle"
+                              className="size-8 rounded-[8px] border border-black/[0.1] bg-white text-ink-secondary hover:bg-paper hover:text-ink inline-grid place-items-center cursor-pointer align-middle"
                               title="Edit nama & detail acara"
                             >
                               <Pencil className="size-3.5" />
@@ -755,7 +771,7 @@ export default function Admin() {
                               disabled={deletingEventId === ev.id}
                               onClick={() => handleDeleteEvent(ev)}
                               data-testid={`admin-delete-event-${ev.id}`}
-                              className="size-8 rounded-[8px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 inline-grid place-items-center disabled:opacity-50 cursor-pointer align-middle"
+                              className="size-8 rounded-[8px] border border-black/[0.1] bg-white text-ink-secondary hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 inline-grid place-items-center disabled:opacity-50 cursor-pointer align-middle"
                               title="Hapus acara beserta fotonya"
                             >
                               <Trash2 className="size-3.5" />
@@ -765,7 +781,7 @@ export default function Admin() {
                       ))}
                       {pagedEvents.length === 0 && (
                         <tr>
-                          <td colSpan={5} className="px-4 py-6 text-center font-mono text-[12px] text-[#8F8E8B]">
+                          <td colSpan={5} className="px-4 py-6 text-center font-mono text-[12px] text-ink-faint">
                             Belum ada acara yang cocok.
                           </td>
                         </tr>
@@ -783,17 +799,17 @@ export default function Admin() {
                 {editingEventItem && (
                   <form
                     onSubmit={handleAdminSaveEvent}
-                    className="mt-5 p-4 rounded-[12px] bg-[#F5F5F2] border border-black/[0.08] space-y-3"
+                    className="mt-5 p-4 rounded-[12px] bg-paper border border-black/[0.08] space-y-3"
                     data-testid="admin-edit-event-form"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A]">
+                      <div className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary">
                         Edit Acara: {editingEventItem.name}
                       </div>
                       <button
                         type="button"
                         onClick={() => setEditingEventItem(null)}
-                        className="text-[12px] text-[#6E6D6A] hover:text-[#171717] cursor-pointer"
+                        className="text-[12px] text-ink-secondary hover:text-ink cursor-pointer"
                       >
                         Tutup
                       </button>
@@ -855,21 +871,21 @@ export default function Admin() {
       </div>
 
       {/* DATABASE DATA MAHASISWA — UNIVERSITAS MERCU BUANA */}
-      <div className="mb-10 sm:mb-12" data-testid="pddikti-master-section">
+      <div className="mb-10 sm:mb-12" id="pddikti-master-section" data-testid="pddikti-master-section">
         <StackedCard
-          accent="cyan"
+          accent="sky"
           category="Database Data Mahasiswa UMB"
           meta="UNIVERSITAS MERCU BUANA"
           bodyClassName="p-4 sm:p-7"
         >
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-5 pb-4 border-b border-black/[0.06]">
             <div>
-              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717] flex items-center gap-2">
-                <Building2 className="size-5 text-[#171717] shrink-0" />
+              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-ink flex items-center gap-2">
+                <Building2 className="size-5 text-ink shrink-0" />
                 <span>Data Mahasiswa UMB</span>
               </h2>
-              <p className="text-[13px] sm:text-[13.5px] text-[#6E6D6A] mt-1">
-                Hanya mahasiswa dengan NIM, Nama Lengkap, dan Kampus <strong>UNIVERSITAS MERCU BUANA</strong> yang cocok di daftar ini serta email <span className="font-mono text-[#171717]">&lt;NIM&gt;@student.mercubuana.ac.id</span> yang dapat mendaftar &amp; masuk.
+              <p className="text-[13px] sm:text-[13.5px] text-ink-secondary mt-1">
+                Hanya mahasiswa dengan NIM, Nama Lengkap, dan Kampus <strong>UNIVERSITAS MERCU BUANA</strong> yang cocok di daftar ini serta email <span className="font-mono text-ink">&lt;NIM&gt;@student.mercubuana.ac.id</span> yang dapat mendaftar &amp; masuk.
               </p>
             </div>
 
@@ -902,8 +918,8 @@ export default function Admin() {
           </div>
 
           {/* Form Tambah 1 Data Mahasiswa */}
-          <form onSubmit={handleSavePddikti} className="mb-6 p-4 rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] space-y-3">
-            <div className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A]">
+          <form onSubmit={handleSavePddikti} className="mb-6 p-4 rounded-[12px] bg-paper border border-black/[0.07] space-y-3">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary">
               Tambah / Perbarui Data Mahasiswa UMB
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -952,7 +968,7 @@ export default function Admin() {
           {/* Search Bar Data Mahasiswa */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
             <div className="relative flex-1 max-w-sm">
-              <Search className="size-3.5 text-[#8F8E8B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="size-3.5 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Cari NIM, Nama, atau Prodi..."
@@ -965,14 +981,14 @@ export default function Admin() {
                 className="w-full pl-9 pr-3 py-2 text-[13px]"
               />
             </div>
-            <span className="font-mono text-[11.5px] text-[#8F8E8B]">
+            <span className="font-mono text-[11.5px] text-ink-faint">
               Menampilkan {pddiktiList.length} dari {stats.pddikti_count ?? pddiktiList.length} data mahasiswa
             </span>
           </div>
 
           <div className="overflow-x-auto rounded-[12px] border border-black/[0.08]">
             <table className="w-full min-w-[620px] text-left text-[12.5px]">
-              <thead className="bg-[#F5F5F2] text-[#8F8E8B] border-b border-black/[0.08] font-mono text-[10.5px] uppercase tracking-wider">
+              <thead className="bg-paper text-ink-faint border-b border-black/[0.08] font-mono text-[10.5px] uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">NIM</th>
                   <th className="px-4 py-2.5 font-medium">Nama Lengkap</th>
@@ -989,13 +1005,13 @@ export default function Admin() {
                   return pddiktiList
                     .slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
                     .map((st) => (
-                      <tr key={st.nim} className="hover:bg-[#F5F5F2]/60">
-                        <td className="px-4 py-2.5 font-mono font-medium text-[#171717] whitespace-nowrap">{st.nim}</td>
-                        <td className="px-4 py-2.5 font-medium text-[#171717] whitespace-nowrap">{st.nama}</td>
+                      <tr key={st.nim} className="hover:bg-paper/60">
+                        <td className="px-4 py-2.5 font-mono font-medium text-ink whitespace-nowrap">{st.nim}</td>
+                        <td className="px-4 py-2.5 font-medium text-ink whitespace-nowrap">{st.nama}</td>
                         <td className="px-4 py-2.5 text-[#52524E] whitespace-nowrap">{st.kampus}</td>
-                        <td className="px-4 py-2.5 text-[#6E6D6A] whitespace-nowrap">{st.prodi || "—"}</td>
+                        <td className="px-4 py-2.5 text-ink-secondary whitespace-nowrap">{st.prodi || "—"}</td>
                         <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className="inline-flex rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 font-mono text-[10.5px]">
+                          <span className="inline-flex rounded-full bg-sky-50 text-sky-800 border border-sky-200 px-2 py-0.5 font-mono text-[10.5px]">
                             {st.status || "Aktif"}
                           </span>
                         </td>
@@ -1003,7 +1019,7 @@ export default function Admin() {
                           <button
                             type="button"
                             onClick={() => handleDeletePddikti(st.nim)}
-                            className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 inline-grid place-items-center cursor-pointer"
+                            className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-ink-secondary hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 inline-grid place-items-center cursor-pointer"
                             title="Hapus data mahasiswa"
                           >
                             <Trash2 className="size-3.5" />
@@ -1014,7 +1030,7 @@ export default function Admin() {
                 })()}
                 {pddiktiList.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-6 text-center font-mono text-[12px] text-[#8F8E8B]">
+                    <td colSpan={6} className="px-4 py-6 text-center font-mono text-[12px] text-ink-faint">
                       Belum ada data mahasiswa yang cocok.
                     </td>
                   </tr>
@@ -1032,14 +1048,14 @@ export default function Admin() {
       </div>
 
       {/* LAYANAN PENGENALAN WAJAH & AMBANG KEPUTUSAN (DIKUNCI) */}
-      <div className="mb-10 sm:mb-12" data-testid="settings-section">
-        <StackedCard accent="purple" category="Layanan Pengenalan Wajah Tim" meta="PARAMETER" bodyClassName="p-4 sm:p-8">
+      <div className="mb-10 sm:mb-12" id="settings-section" data-testid="settings-section">
+        <StackedCard accent="navy" category="Layanan Pengenalan Wajah Tim" meta="PARAMETER" bodyClassName="p-4 sm:p-8">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6 pb-5 border-b border-black/[0.06]">
             <div>
-              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+              <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-ink">
                 Ambang Keputusan &amp; Koneksi Layanan
               </h2>
-              <p className="text-[13px] sm:text-[13.5px] text-[#6E6D6A] mt-1">
+              <p className="text-[13px] sm:text-[13.5px] text-ink-secondary mt-1">
                 Ambang hasil eksperimen modul deteksi (Harari) dan modul pengenalan (Vikry). Nilai dikunci dan hanya
                 diubah lewat koordinasi tim. Status layanan: accept = COCOK, review = PERLU_CEK, tolak/terlalu_kecil = UNKNOWN.
               </p>
@@ -1048,12 +1064,12 @@ export default function Admin() {
             <div
               className={`text-[12px] p-3 rounded-[12px] max-w-sm border ${
                 recogStatus?.ok === false
-                  ? "bg-red-50 border-red-200 text-red-800"
-                  : "bg-[#F5F5F2] border-black/[0.08] text-[#6E6D6A]"
+                  ? "bg-blue-50 border-blue-200 text-blue-800"
+                  : "bg-paper border-black/[0.08] text-ink-secondary"
               }`}
               data-testid="recog-status"
             >
-              <div className="flex items-center gap-1.5 font-medium text-[#171717] mb-1">
+              <div className="flex items-center gap-1.5 font-medium text-ink mb-1">
                 <Link2 className="size-3.5" />
                 {recogStatus?.mode === "api" ? "Mode API (paket_rifal)" : recogStatus ? "Mode lokal (cadangan)" : "Memeriksa layanan..."}
               </div>
@@ -1079,7 +1095,7 @@ export default function Admin() {
                   onClick={handleSyncRecog}
                   disabled={syncingRecog || !recogStatus.ok}
                   data-testid="recog-sync-button"
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-[8px] border border-black/15 bg-white px-3 py-1.5 text-[12px] font-medium text-[#171717] disabled:opacity-50 cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-[8px] border border-black/15 bg-white px-3 py-1.5 text-[12px] font-medium text-ink disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw className={`size-3.5 ${syncingRecog ? "animate-spin" : ""}`} />
                   {syncingRecog ? "Menyinkronkan..." : "Sinkronkan Pendaftaran"}
@@ -1098,13 +1114,13 @@ export default function Admin() {
               { key: "ambang_ketajaman", label: "Ketajaman pendaftaran", desc: "Variansi Laplacian crop wajah 112x112." },
               { key: "confidence_deteksi", label: "Keyakinan deteksi", desc: "Ambang aplikasi detektor YOLOv11n-face." },
             ].map((f) => (
-              <div key={f.key} className="bg-[#F5F5F2] p-4 rounded-[12px] border border-black/[0.06]">
+              <div key={f.key} className="bg-paper p-4 rounded-[12px] border border-black/[0.06]">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="block font-mono text-[12px] font-medium text-[#171717]">{f.label}</span>
-                  <Lock className="size-3.5 text-[#8F8E8B]" aria-label="dikunci" />
+                  <span className="block font-mono text-[12px] font-medium text-ink">{f.label}</span>
+                  <Lock className="size-3.5 text-ink-faint" aria-label="dikunci" />
                 </div>
-                <p className="text-[11.5px] text-[#8F8E8B] mb-2.5">{f.desc}</p>
-                <div className="font-mono text-[18px] font-medium text-[#171717]" data-testid={`locked-${f.key}`}>
+                <p className="text-[11.5px] text-ink-faint mb-2.5">{f.desc}</p>
+                <div className="font-mono text-[18px] font-medium text-ink" data-testid={`locked-${f.key}`}>
                   {settings[f.key]}
                   {f.suffix || ""}
                 </div>
@@ -1114,11 +1130,11 @@ export default function Admin() {
 
           <form onSubmit={saveSettings} className="space-y-4 pt-5 border-t border-black/[0.06]">
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="bg-[#F5F5F2] p-4 rounded-[12px] border border-black/[0.06]">
-                <label className="block font-mono text-[12px] font-medium text-[#171717] mb-1">
+              <div className="bg-paper p-4 rounded-[12px] border border-black/[0.06]">
+                <label className="block font-mono text-[12px] font-medium text-ink mb-1">
                   min_resolusi_foto_px (Upload)
                 </label>
-                <p className="text-[11.5px] text-[#8F8E8B] mb-2.5">
+                <p className="text-[11.5px] text-ink-faint mb-2.5">
                   Sisi terpanjang minimal foto acara. Foto WhatsApp (~1200 px) ditolak. Isi 0 untuk mematikan.
                 </p>
                 <input
@@ -1149,17 +1165,17 @@ export default function Admin() {
       </div>
 
       {/* EVALUASI FALSE ACCEPTANCE */}
-      <div className="mb-10 sm:mb-12" data-testid="feedback-section">
-        <StackedCard accent="coral" category="Evaluasi False Acceptance" meta="FEEDBACK" bodyClassName="p-4 sm:p-8">
-          <h2 className="text-[19px] sm:text-[20px] font-medium tracking-[-0.015em] text-[#171717]">
+      <div className="mb-10 sm:mb-12" id="feedback-section" data-testid="feedback-section">
+        <StackedCard accent="blue" category="Evaluasi False Acceptance" meta="FEEDBACK" bodyClassName="p-4 sm:p-8">
+          <h2 className="text-[19px] sm:text-[20px] font-medium tracking-[-0.015em] text-ink">
             Umpan Balik &quot;Bukan Foto Saya&quot;
           </h2>
-          <p className="text-[13px] sm:text-[13.5px] text-[#6E6D6A] mt-1 mb-6">
+          <p className="text-[13px] sm:text-[13.5px] text-ink-secondary mt-1 mb-6">
             Rekapitulasi jumlah penolakan foto oleh mahasiswa per acara kampus.
           </p>
 
           {!feedbackSummary || feedbackSummary.per_event?.length === 0 ? (
-            <div className="text-[13px] font-mono text-[#8F8E8B] p-6 bg-[#F5F5F2] rounded-[12px] border border-black/[0.06] text-center">
+            <div className="text-[13px] font-mono text-ink-faint p-6 bg-paper rounded-[12px] border border-black/[0.06] text-center">
               Belum ada laporan umpan balik &quot;Bukan Foto Saya&quot; dari mahasiswa.
             </div>
           ) : (
@@ -1167,13 +1183,13 @@ export default function Admin() {
               {feedbackSummary.per_event.map((ev) => (
                 <div
                   key={ev.event_id}
-                  className="p-4 rounded-[12px] border border-black/[0.08] bg-[#F5F5F2] flex items-center justify-between"
+                  className="p-4 rounded-[12px] border border-black/[0.08] bg-paper flex items-center justify-between"
                 >
                   <div>
-                    <div className="font-medium text-[#171717] text-[14px]">{ev.event_name}</div>
-                    <div className="text-[11.5px] text-[#8F8E8B] mt-0.5">Penolakan dilaporkan</div>
+                    <div className="font-medium text-ink text-[14px]">{ev.event_name}</div>
+                    <div className="text-[11.5px] text-ink-faint mt-0.5">Penolakan dilaporkan</div>
                   </div>
-                  <div className="font-mono text-[22px] font-medium text-red-700 bg-red-50 border border-red-200 px-3 py-1 rounded-[10px]">
+                  <div className="font-mono text-[22px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-[10px]">
                     {ev.count}
                   </div>
                 </div>
@@ -1184,7 +1200,7 @@ export default function Admin() {
       </div>
 
       {/* USERS TABLE */}
-      <div data-testid="users-table">
+      <div id="users-table" data-testid="users-table">
         <StackedCard accent="ink" category="Manajemen Pengguna & Peran" meta={`${users.length} akun · ${onlineCount} online`} bodyClassName="p-0 overflow-hidden">
           {(() => {
             const uq = usersQuery.trim().toLowerCase();
@@ -1203,17 +1219,17 @@ export default function Admin() {
               <>
                 <div className="px-4 sm:px-6 py-4 border-b border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-medium text-[#171717] text-[15px] sm:text-[16px]">Daftar Akun Terdaftar</h3>
-                    <span className="text-[11.5px] sm:text-[12px] font-mono text-[#8F8E8B] inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className="font-medium text-ink text-[15px] sm:text-[16px]">Daftar Akun Terdaftar</h3>
+                    <span className="text-[11.5px] sm:text-[12px] font-mono text-ink-faint inline-flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span>{filteredUsers.length} dari {users.length} Total Akun</span>
-                      <span className="inline-flex items-center gap-1.5 text-emerald-700" data-testid="users-online-count">
-                        <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 text-sky-700" data-testid="users-online-count">
+                        <span className="size-1.5 rounded-full bg-sky-500" aria-hidden="true" />
                         {onlineCount} sedang online
                       </span>
                     </span>
                   </div>
                   <div className="relative w-full sm:w-72">
-                    <Search className="size-3.5 text-[#8F8E8B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="size-3.5 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       placeholder="Cari nama, email, NIM, atau peran..."
@@ -1229,7 +1245,7 @@ export default function Admin() {
 
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] text-left text-[13px]">
-                    <thead className="bg-[#F5F5F2] text-[#8F8E8B] border-b border-black/[0.08] font-mono text-[11px] uppercase tracking-wider">
+                    <thead className="bg-paper text-ink-faint border-b border-black/[0.08] font-mono text-[11px] uppercase tracking-wider">
                       <tr>
                         <th className="px-4 sm:px-6 py-3 font-medium">Nama</th>
                         <th className="px-4 sm:px-6 py-3 font-medium">Email</th>
@@ -1239,14 +1255,14 @@ export default function Admin() {
                         <th className="px-4 sm:px-6 py-3 font-medium text-right">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-black/[0.06] text-[#171717]">
+                    <tbody className="divide-y divide-black/[0.06] text-ink">
                       {pagedUsers.map((u) => {
                         const isSelf = currentUser?.id === u.id;
                         const pres = presenceOf(u);
                         const online = !!pres.is_online;
                         const seenText = online ? "Online" : formatLastSeen(pres);
                         return (
-                          <tr key={u.id} className="hover:bg-[#F5F5F2]/60 transition-colors">
+                          <tr key={u.id} className="hover:bg-paper/60 transition-colors">
                             <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
                               <div
                                 className="flex items-center gap-2.5"
@@ -1258,7 +1274,7 @@ export default function Admin() {
                                   <div className="font-medium">{u.name}</div>
                                   <div
                                     className={`font-mono text-[10.5px] mt-0.5 ${
-                                      online ? "text-emerald-700" : "text-[#8F8E8B]"
+                                      online ? "text-sky-700" : "text-ink-faint"
                                     }`}
                                   >
                                     {seenText}
@@ -1266,37 +1282,37 @@ export default function Admin() {
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A]">{u.email}</td>
-                            <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-[#6E6D6A] whitespace-nowrap">
+                            <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-ink-secondary">{u.email}</td>
+                            <td className="px-4 sm:px-6 py-3.5 font-mono text-[12px] text-ink-secondary whitespace-nowrap">
                               {u.nim || u.organization || u.kategori || "—"}
                             </td>
                             <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
                               {u.role === "panitia" ? (
                                 u.approval_status === "pending" ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 text-slate-800 border border-slate-200 px-2.5 py-0.5 text-[10.5px] font-mono">
                                     MENUNGGU ACC
                                   </span>
                                 ) : u.approval_status === "rejected" ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-red-50 text-red-700 border border-red-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 text-[10.5px] font-mono">
                                     DITOLAK
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-0.5 text-[10.5px] font-mono">
                                     <CheckCircle2 className="size-3" /> DISETUJUI
                                   </span>
                                 )
                               ) : !isPenggunaFoto(u.role) ? (
-                                <span className="text-[#8F8E8B] font-mono text-[11px]">ADMIN</span>
+                                <span className="text-ink-faint font-mono text-[11px]">ADMIN</span>
                               ) : u.needs_re_enrollment ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 text-slate-800 border border-slate-200 px-2.5 py-0.5 text-[10.5px] font-mono">
                                   <AlertTriangle className="size-3" /> PERLU 3 POSE
                                 </span>
                               ) : u.has_enrollment ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-mono">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-0.5 text-[10.5px] font-mono">
                                   <CheckCircle2 className="size-3" /> 3 POSE LENGKAP
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] text-[#6E6D6A] px-2.5 py-0.5 text-[10.5px] font-mono">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] text-ink-secondary px-2.5 py-0.5 text-[10.5px] font-mono">
                                   BELUM VERIFIKASI
                                 </span>
                               )}
@@ -1318,21 +1334,21 @@ export default function Admin() {
                               {u.role === "panitia" && u.approval_status !== "approved" && (
                                 <button
                                   onClick={() => handleApprovePanitia(u.id)}
-                                  className="px-2.5 py-1.5 rounded-[8px] bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-medium cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-[8px] bg-sky-600 hover:bg-sky-700 text-white text-[11.5px] font-medium cursor-pointer"
                                   title="ACC Panitia"
                                 >
                                   ACC
                                 </button>
                               )}
                               {isSelf ? (
-                                <span className="font-mono text-[11px] text-[#8F8E8B] px-2">Akun Anda</span>
+                                <span className="font-mono text-[11px] text-ink-faint px-2">Akun Anda</span>
                               ) : (
                                 <button
                                   type="button"
                                   disabled={deletingUserId === u.id}
                                   onClick={() => deleteUser(u)}
                                   data-testid={`delete-user-${u.id}`}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white text-[11.5px] font-medium transition-colors disabled:opacity-50 cursor-pointer align-middle"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white text-[11.5px] font-medium transition-colors disabled:opacity-50 cursor-pointer align-middle"
                                   title="Hapus akun pengguna"
                                 >
                                   <Trash2 className="size-3.5" />
@@ -1345,7 +1361,7 @@ export default function Admin() {
                       })}
                       {pagedUsers.length === 0 && (
                         <tr>
-                          <td colSpan={6} className="px-4 py-6 text-center font-mono text-[12px] text-[#8F8E8B]">
+                          <td colSpan={6} className="px-4 py-6 text-center font-mono text-[12px] text-ink-faint">
                             Tidak ada akun yang cocok dengan pencarian.
                           </td>
                         </tr>

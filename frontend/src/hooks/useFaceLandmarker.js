@@ -1,10 +1,11 @@
+import { isAndroid } from "@/mobile/platform";
 import { useEffect, useState } from "react";
 
 const VERSION = "0.10.14";
-const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
-const MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const WASM = isAndroid ? "/vision" : `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
+const MODEL = isAndroid ? "/vision/face_landmarker.task" : "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
-// Loads MediaPipe FaceLandmarker (GPU first, automatic CPU fallback for mobile browsers).
+// Some Android WebViews initialize the GPU successfully but fail on the first video frames.
 // status: loading | ready | failed (→ manual button mode, NEVER blind auto-snap)
 export function useFaceLandmarker() {
   const [state, setState] = useState({ status: "loading", landmarker: null });
@@ -22,22 +23,16 @@ export function useFaceLandmarker() {
         const { FilesetResolver, FaceLandmarker } = await import("@mediapipe/tasks-vision");
         const fileset = await FilesetResolver.forVisionTasks(WASM);
 
-        // Try GPU first; on many Android/iOS browsers WebGL delegate fails -> fallback to CPU
-        try {
-          instance = await FaceLandmarker.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
-            runningMode: "VIDEO",
-            numFaces: 2,
-          });
-        } catch {
-          instance = await FaceLandmarker.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: MODEL, delegate: "CPU" },
-            runningMode: "VIDEO",
-            numFaces: 2,
-          });
-        }
+        if (cancelled) return;
+        const create = (delegate) => FaceLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: MODEL, delegate },
+          runningMode: "VIDEO",
+          numFaces: 2,
+        });
+        instance = isAndroid ? await create("CPU") : await create("GPU").catch(() => create("CPU"));
 
-        if (!cancelled) setState({ status: "ready", landmarker: instance });
+        if (cancelled) instance.close();
+        else setState({ status: "ready", landmarker: instance });
       } catch {
         if (!cancelled) setState({ status: "failed", landmarker: null });
       } finally {

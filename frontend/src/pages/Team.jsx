@@ -7,7 +7,7 @@ const TEAM_MEMBERS = [
     nim: "41523010007",
     role: "Web Developer",
     category: "Web & Integrasi Sistem",
-    accent: "green",
+    accent: "royal",
     photo: "/images/team-rifal.jpg",
     photoBg: "bg-[#EAEAE5]",
     photoFit: "object-cover object-top",
@@ -26,7 +26,7 @@ const TEAM_MEMBERS = [
     nim: "41523010006",
     role: "Face Recognition",
     category: "Pengenalan Wajah",
-    accent: "cyan",
+    accent: "sky",
     photo: "/images/team-vikry.jpg",
     photoBg: "bg-[#2C2C30]",
     photoFit: "object-cover object-top",
@@ -45,7 +45,7 @@ const TEAM_MEMBERS = [
     nim: "41523010012",
     role: "Face Detection",
     category: "Deteksi Wajah",
-    accent: "amber",
+    accent: "steel",
     photo: "/images/team-harari.png",
     photoBg: "bg-gradient-to-b from-[#F1F1EC] to-[#E2E2DC]",
     photoFit: "object-contain object-bottom",
@@ -63,19 +63,19 @@ const TEAM_MEMBERS = [
 
 export default function Team() {
   return (
-    <div className="bg-[#F5F5F2] min-h-[calc(100vh-4rem)] py-8 sm:py-14" data-testid="team-page">
+    <div className="bg-paper min-h-[calc(100vh-4rem)] py-8 sm:py-14" data-testid="team-page">
       <div className="max-w-[1120px] mx-auto px-4 sm:px-8">
         {/* Editorial Header */}
         <div className="max-w-2xl mb-9 sm:mb-12">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] sm:text-[12px] text-[#8F8E8B] mb-2.5">
-            <GraduationCap className="size-3.5 text-[#171717]" />
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] sm:text-[12px] text-ink-faint mb-2.5">
+            <GraduationCap className="size-3.5 text-ink" />
             <span>Capstone Project · Universitas Mercu Buana</span>
           </div>
-          <h1 className="text-[28px] sm:text-[42px] font-normal leading-[1.13] tracking-[-0.025em] text-[#171717]">
-            Tim <span className="text-[#8F8E8B]">Pengembang FODOC</span>
+          <h1 className="text-[28px] sm:text-[42px] font-normal leading-[1.13] tracking-[-0.025em] text-ink">
+            Tim <span className="text-ink-faint">Pengembang FODOC</span>
           </h1>
-          <p className="mt-3 text-[14px] sm:text-[15.5px] text-[#6E6D6A] leading-relaxed">
-            Kenali tim di balik <strong className="text-[#171717] font-medium">FODOC — Foto Dokumentasi</strong>, sistem distribusi foto acara kampus otomatis dan privat yang memadukan pengembangan web, deteksi wajah, dan pengenalan wajah.
+          <p className="mt-3 text-[14px] sm:text-[15.5px] text-ink-secondary leading-relaxed">
+            Kenali tim di balik <strong className="text-ink font-medium">FODOC — Foto Dokumentasi</strong>, sistem distribusi foto acara kampus otomatis dan privat yang memadukan pengembangan web, deteksi wajah, dan pengenalan wajah.
           </p>
         </div>
 
@@ -102,18 +102,18 @@ export default function Team() {
                     decoding="async"
                     className={`w-full h-full ${member.photoFit} select-none`}
                   />
-                  <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#171717]/85 backdrop-blur-md text-white px-3 py-1 font-mono text-[11px] shadow-sm">
-                    <RoleIcon className="size-3.5 text-emerald-300 shrink-0" />
+                  <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-ink/85 backdrop-blur-md text-white px-3 py-1 font-mono text-[11px] shadow-sm">
+                    <RoleIcon className="size-3.5 text-sky-300 shrink-0" />
                     <span>{member.role}</span>
                   </div>
                 </div>
 
                 {/* Identity */}
                 <div className="mb-3">
-                  <h2 className="text-[21px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717] leading-tight">
+                  <h2 className="text-[21px] sm:text-[22px] font-medium tracking-[-0.02em] text-ink leading-tight">
                     {member.name}
                   </h2>
-                  <div className="font-mono text-[12px] text-[#8F8E8B] mt-1">
+                  <div className="font-mono text-[12px] text-ink-faint mt-1">
                     NIM {member.nim} · Universitas Mercu Buana
                   </div>
                 </div>
@@ -125,13 +125,13 @@ export default function Team() {
 
                 {/* Detailed Responsibilities */}
                 <div className="mt-auto pt-4 border-t border-black/[0.07]">
-                  <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#8F8E8B] mb-2.5">
+                  <div className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-faint mb-2.5">
                     Kontribusi &amp; Tugas Utama
                   </div>
                   <ul className="space-y-2">
                     {member.tasks.map((task, idx) => (
                       <li key={idx} className="flex items-start gap-2 text-[12.5px] text-[#4A4946] leading-snug">
-                        <CheckCircle2 className="size-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="size-3.5 text-sky-700 shrink-0 mt-0.5" />
                         <span>{task}</span>
                       </li>
                     ))}
@@ -150,45 +150,45 @@ export default function Team() {
           bodyClassName="p-5 sm:p-7"
         >
           <div className="mb-4">
-            <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+            <h2 className="text-[19px] sm:text-[22px] font-medium tracking-[-0.02em] text-ink">
               Bagaimana Sistem FODOC Bekerja Bersama
             </h2>
-            <p className="text-[13px] sm:text-[14px] text-[#6E6D6A] mt-1">
+            <p className="text-[13px] sm:text-[14px] text-ink-secondary mt-1">
               Setiap anggota bertanggung jawab pada satu pilar utama yang saling terintegrasi secara otomatis.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] gap-2.5 sm:gap-3 items-stretch">
-            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col">
-              <div className="font-mono text-[11px] text-amber-800 mb-1">01 · FACE DETECTION</div>
-              <div className="text-[15px] font-semibold text-[#171717]">Harari Zuhdi</div>
-              <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
+            <div className="rounded-[12px] bg-paper border border-black/[0.07] p-4 flex flex-col">
+              <div className="font-mono text-[11px] text-slate-800 mb-1">01 · FACE DETECTION</div>
+              <div className="text-[15px] font-semibold text-ink">Harari Zuhdi</div>
+              <p className="text-[12.5px] text-ink-secondary mt-1.5 leading-relaxed">
                 Mendeteksi seluruh wajah dalam foto acara kampus, menyaring kotak ganda, dan menemukan 5 titik landmark untuk penjajaran.
               </p>
             </div>
 
-            <div className="flex items-center justify-center text-[#8F8E8B] py-0.5 md:py-0" aria-hidden="true">
+            <div className="flex items-center justify-center text-ink-faint py-0.5 md:py-0" aria-hidden="true">
               <ArrowRight className="hidden md:block size-4" />
               <ArrowDown className="md:hidden size-4" />
             </div>
 
-            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col">
-              <div className="font-mono text-[11px] text-cyan-800 mb-1">02 · FACE RECOGNITION</div>
-              <div className="text-[15px] font-semibold text-[#171717]">Vikry Aldiansyah</div>
-              <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
+            <div className="rounded-[12px] bg-paper border border-black/[0.07] p-4 flex flex-col">
+              <div className="font-mono text-[11px] text-sky-800 mb-1">02 · FACE RECOGNITION</div>
+              <div className="text-[15px] font-semibold text-ink">Vikry Aldiansyah</div>
+              <p className="text-[12.5px] text-ink-secondary mt-1.5 leading-relaxed">
                 Mengekstrak ciri biometrik wajah terstandar dan mencocokkannya ke profil 3 pose mahasiswa untuk menentukan status COCOK atau PERLU_CEK.
               </p>
             </div>
 
-            <div className="flex items-center justify-center text-[#8F8E8B] py-0.5 md:py-0" aria-hidden="true">
+            <div className="flex items-center justify-center text-ink-faint py-0.5 md:py-0" aria-hidden="true">
               <ArrowRight className="hidden md:block size-4" />
               <ArrowDown className="md:hidden size-4" />
             </div>
 
-            <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.07] p-4 flex flex-col">
-              <div className="font-mono text-[11px] text-emerald-800 mb-1">03 · WEB &amp; INTEGRASI</div>
-              <div className="text-[15px] font-semibold text-[#171717]">Nur Rifal</div>
-              <p className="text-[12.5px] text-[#6E6D6A] mt-1.5 leading-relaxed">
+            <div className="rounded-[12px] bg-paper border border-black/[0.07] p-4 flex flex-col">
+              <div className="font-mono text-[11px] text-sky-800 mb-1">03 · WEB &amp; INTEGRASI</div>
+              <div className="text-[15px] font-semibold text-ink">Nur Rifal</div>
+              <p className="text-[12.5px] text-ink-secondary mt-1.5 leading-relaxed">
                 Menyatukan semuanya ke aplikasi web yang aman, responsif di HP/desktop, tervalidasi email kampus &amp; OTP, hingga distribusi privat ke galeri mahasiswa.
               </p>
             </div>

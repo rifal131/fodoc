@@ -32,14 +32,14 @@ export const UploadSlots = ({
     <div className="w-full space-y-5" data-testid="upload-slots">
       {/* Header status */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[12px] text-[#6E6D6A]">
+        <span className="font-mono text-[12px] text-ink-secondary">
           Kelengkapan 3 Pose Wajah
         </span>
         <span
           className={`font-mono text-[11px] font-medium px-3 py-1 rounded-full border ${
             filledCount === 3
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-[#F5F5F2] text-[#6E6D6A] border-black/10"
+              ? "bg-sky-50 text-sky-800 border-sky-200"
+              : "bg-paper text-ink-secondary border-black/10"
           }`}
         >
           {filledCount} dari 3 Foto Siap
@@ -47,13 +47,13 @@ export const UploadSlots = ({
       </div>
 
       {/* Rules banner */}
-      <div className="rounded-[12px] bg-[#F5F5F2] border border-black/[0.08] px-3.5 py-3 flex items-start gap-2.5 text-[12.5px] text-[#52524E] leading-relaxed">
-        <Info className="size-4 text-[#171717] shrink-0 mt-0.5" />
+      <div className="rounded-[12px] bg-paper border border-black/[0.08] px-3.5 py-3 flex items-start gap-2.5 text-[12.5px] text-[#52524E] leading-relaxed">
+        <Info className="size-4 text-ink shrink-0 mt-0.5" />
         <div>
-          Unggah <span className="font-semibold text-[#171717]">3 foto berbeda</span> yang sesuai arah masing-masing slot:{" "}
-          <span className="font-medium text-[#171717]">Depan</span> (lurus),{" "}
-          <span className="font-medium text-[#171717]">Kanan</span> (menoleh ke kanan), dan{" "}
-          <span className="font-medium text-[#171717]">Kiri</span> (menoleh ke kiri). Jika ada slot yang salah arah atau duplikat, kartu tersebut akan ditandai merah agar langsung bisa diunggah ulang.
+          Unggah <span className="font-semibold text-ink">3 foto berbeda</span> yang sesuai arah masing-masing slot:{" "}
+          <span className="font-medium text-ink">Depan</span> (lurus),{" "}
+          <span className="font-medium text-ink">Kanan</span> (menoleh ke kanan), dan{" "}
+          <span className="font-medium text-ink">Kiri</span> (menoleh ke kiri). Jika arah wajah salah atau fotonya sama, pilih Upload Ulang Foto pada kartu yang diberi tanda peringatan.
         </div>
       </div>
 
@@ -73,10 +73,10 @@ export const UploadSlots = ({
               data-testid={`upload-slot-${p.angle}`}
               className={`group relative rounded-[14px] border overflow-hidden transition-all flex flex-col bg-white ${
                 hasSlotError
-                  ? "border-red-500 ring-2 ring-red-100"
+                  ? "border-blue-500 ring-2 ring-blue-100"
                   : isFilled
-                  ? "border-emerald-400/80 ring-1 ring-emerald-200/70"
-                  : "border-dashed border-black/20 hover:border-[#171717]"
+                  ? "border-sky-400/80 ring-1 ring-sky-200/70"
+                  : "border-dashed border-black/20 hover:border-ink"
               }`}
             >
               {isFilled && !disabled && onRemove && (
@@ -89,7 +89,7 @@ export const UploadSlots = ({
                   }}
                   title={`Hapus foto ${meta.title}`}
                   data-testid={`upload-remove-${p.angle}`}
-                  className="absolute top-2 left-2 z-20 size-7 rounded-full bg-[#171717]/80 hover:bg-[#171717] text-white grid place-items-center transition-colors cursor-pointer shadow-sm"
+                  className="absolute top-2 left-2 z-20 size-7 rounded-full bg-ink/80 hover:bg-ink text-white grid place-items-center transition-colors cursor-pointer shadow-sm"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -124,8 +124,8 @@ export const UploadSlots = ({
                       <div
                         className={`absolute top-2 right-2 px-2.5 py-0.5 rounded-full font-mono text-[10.5px] font-medium flex items-center gap-1 shadow-sm ${
                           hasSlotError
-                            ? "bg-red-600 text-white"
-                            : "bg-emerald-600 text-white"
+                            ? "bg-blue-600 text-white"
+                            : "bg-sky-600 text-white"
                         }`}
                       >
                         {hasSlotError ? (
@@ -143,16 +143,16 @@ export const UploadSlots = ({
                     </>
                   ) : (
                     <div className="text-center px-4 py-5">
-                      <div className="size-10 rounded-[10px] bg-white border border-black/10 text-[#171717] grid place-items-center mx-auto mb-2.5 shadow-xs group-hover:bg-[#171717] group-hover:text-white transition-colors">
+                      <div className="size-10 rounded-[10px] bg-white border border-black/10 text-ink grid place-items-center mx-auto mb-2.5 shadow-xs group-hover:bg-ink group-hover:text-white transition-colors">
                         <Icon className="size-4" />
                       </div>
-                      <div className="text-[13px] font-semibold text-[#171717] mb-1">
+                      <div className="text-[13px] font-semibold text-ink mb-1">
                         {idx + 1}. {meta.title}
                       </div>
-                      <p className="text-[11.5px] text-[#6E6D6A] leading-snug">
+                      <p className="text-[11.5px] text-ink-secondary leading-snug">
                         {meta.direction}
                       </p>
-                      <span className="inline-flex items-center gap-1.5 text-[11.5px] text-[#171717] font-medium mt-3 px-2.5 py-1 rounded-full bg-white border border-black/15 shadow-xs">
+                      <span className="inline-flex items-center gap-1.5 text-[11.5px] text-ink font-medium mt-3 px-2.5 py-1 rounded-full bg-white border border-black/15 shadow-xs">
                         <ImagePlus className="size-3.5" /> Pilih Foto
                       </span>
                     </div>
@@ -161,11 +161,11 @@ export const UploadSlots = ({
 
                 {/* Alasan spesifik error langsung di dalam kartu slot yang salah */}
                 {hasSlotError && (
-                  <div className="px-3 py-2.5 bg-red-50 border-t border-red-200 text-red-800 space-y-2">
+                  <div className="px-3 py-2.5 bg-blue-50 border-t border-blue-200 text-blue-800 space-y-2">
                     <p className="text-[11.5px] leading-snug font-medium">
                       {slotErrorText}
                     </p>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-red-600 text-white text-[11px] font-semibold shadow-xs">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-blue-600 text-white text-[11px] font-semibold shadow-xs">
                       <RefreshCw className="size-3" />
                       <span>Upload Ulang Foto {p.short}</span>
                     </div>
@@ -175,14 +175,14 @@ export const UploadSlots = ({
                 <div
                   className={`border-t px-3 py-2.5 flex items-center justify-between text-[11.5px] mt-auto ${
                     hasSlotError
-                      ? "bg-red-50/70 border-red-200 text-red-900"
-                      : "bg-[#FCFCFA] border-black/[0.06] text-[#171717]"
+                      ? "bg-blue-50/70 border-blue-200 text-blue-900"
+                      : "bg-white border-black/[0.06] text-ink"
                   }`}
                 >
                   <span className="font-semibold">
                     {idx + 1}. {meta.title}
                   </span>
-                  <span className="font-mono text-[11px] text-[#6E6D6A]">
+                  <span className="font-mono text-[11px] text-ink-secondary">
                     {hasSlotError ? "Perlu ganti" : isFilled ? "Ganti foto" : "Wajib"}
                   </span>
                 </div>
@@ -193,7 +193,7 @@ export const UploadSlots = ({
       </div>
 
       {/* Tips kecil tentang selfie mirror */}
-      <p className="text-[11.5px] text-[#8F8E8B] leading-relaxed">
+      <p className="text-[11.5px] text-ink-faint leading-relaxed">
         Catatan: Pastikan pencahayaan terang, wajah terlihat jelas (tidak buram), hanya 1 orang di dalam foto, dan arah menoleh sesuai perintah. Jika memakai kamera depan HP dengan fitur cermin (mirror) aktif, arah kanan/kiri pada galeri bisa terbalik.
       </p>
     </div>

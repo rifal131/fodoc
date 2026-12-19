@@ -1,17 +1,17 @@
 import { Link } from "react-router-dom";
 
 const PIXEL_COLORS = {
-  green: ["#22C55E", "#86EFAC", "#15803D"],
-  cyan: ["#06B6D4", "#67E8F9", "#0E7490"],
-  purple: ["#A855F7", "#D8B4FE", "#7E22CE"],
-  amber: ["#F59E0B", "#FDE68A", "#B45309"],
-  coral: ["#EF4444", "#FCA5A5", "#B91C1C"],
-  ink: ["#171717", "#6E6D6A", "#A3A3A0"],
+  royal: ["#155ED4", "#A5CEFF", "#104BA9"],
+  sky: ["#268BEC", "#B8E0FF", "#1266BA"],
+  navy: ["#2A57B1", "#BBD4FF", "#153976"],
+  steel: ["#397AD2", "#99C3FF", "#104882"],
+  blue: ["#3B82F6", "#C0D9FE", "#1D4ED8"],
+  ink: ["#122F52", "#506783", "#8AA9CD"],
 };
 
 /** Tiny pixel-art sprite peeking from the left edge of each card, matching cofounder.co/resources */
-export function PixelEdgeSprite({ color = "green" }) {
-  const [c1, c2, c3] = PIXEL_COLORS[color] || PIXEL_COLORS.green;
+export function PixelEdgeSprite({ color = "royal" }) {
+  const [c1, c2, c3] = PIXEL_COLORS[color] || PIXEL_COLORS.royal;
   return (
     <svg
       width="8"
@@ -34,13 +34,13 @@ export function PixelEdgeSprite({ color = "green" }) {
 /**
  * Signature Cofounder.co Stacked Paper Card:
  * - Two subtle stacked paper edges peeking out at the top
- * - Crisp off-white front sheet (#FCFCFA) with ultra-thin hairline border
+ * - White front sheet with ultra-thin hairline border
  * - Optional left-edge pixel sprite, top meta row (category + right tag/date), and monospace bottom link
  */
 export function StackedCard({
   to,
   onClick,
-  accent = "green",
+  accent = "royal",
   category,
   meta,
   title,
@@ -54,16 +54,16 @@ export function StackedCard({
   const hasCustomBg = /\bbg-/.test(bodyClassName);
 
   const inner = (
-    <div className={`group relative flex flex-col h-full min-w-0 ${className}`} {...rest}>
+    <div data-stack="" className={`group relative flex flex-col h-full min-w-0 ${className}`} {...rest}>
       {/* Stacked back paper sheet 1 (topmost) */}
-      <div className="mx-3 h-[5px] rounded-t-[12px] border-t border-x border-black/[0.06] bg-[#F7F7F4] transition-transform duration-200 group-hover:-translate-y-[1px]" />
+      <div className="mx-3 h-[5px] rounded-t-[12px] border-t border-x border-black/[0.06] bg-[#EDF4FF] transition-transform duration-200 group-hover:-translate-y-[1px]" />
       {/* Stacked back paper sheet 2 */}
       <div className="mx-1.5 h-[5px] rounded-t-[12px] border-t border-x border-black/[0.07] bg-[#FAFAF8]" />
 
       {/* Front paper sheet */}
       <div
         className={`relative flex-1 flex flex-col min-w-0 rounded-[16px] ${
-          hasCustomBg ? "" : "bg-[#FCFCFA]"
+          hasCustomBg ? "" : "bg-white"
         } border border-black/[0.08] shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-all duration-200 overflow-hidden ${
           to || onClick
             ? "group-hover:bg-white group-hover:border-black/[0.14] group-hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)] group-hover:-translate-y-[1px]"
@@ -73,20 +73,20 @@ export function StackedCard({
         {accent && <PixelEdgeSprite color={accent} />}
 
         {(category || meta) && (
-          <div className="flex items-center justify-between gap-2 sm:gap-3 text-[11.5px] sm:text-[12px] text-[#8F8E8B] mb-4 sm:mb-5">
+          <div className="flex items-center justify-between gap-2 sm:gap-3 text-[11.5px] sm:text-[12px] text-ink-faint mb-4 sm:mb-5">
             <span className="truncate">{category}</span>
             {meta && <span className="font-mono text-[10.5px] sm:text-[11px] shrink-0">{meta}</span>}
           </div>
         )}
 
         {title && (
-          <h3 className="text-[19px] sm:text-[22px] font-medium leading-[1.24] tracking-[-0.02em] text-[#171717] break-words">
+          <h3 className="text-[19px] sm:text-[22px] font-medium leading-[1.24] tracking-[-0.02em] text-ink break-words">
             {title}
           </h3>
         )}
 
         {description && (
-          <p className="mt-2.5 sm:mt-3 text-[13.5px] sm:text-[15px] leading-[1.45] text-[#6E6D6A]">
+          <p className="mt-2.5 sm:mt-3 text-[13.5px] sm:text-[15px] leading-[1.45] text-ink-secondary">
             {description}
           </p>
         )}
@@ -94,7 +94,7 @@ export function StackedCard({
         {children}
 
         {footerText && (
-          <div className="mt-auto pt-6 sm:pt-8 font-mono text-[12px] sm:text-[12.5px] text-[#8F8E8B] group-hover:text-[#171717] transition-colors">
+          <div className="mt-auto pt-6 sm:pt-8 font-mono text-[12px] sm:text-[12.5px] text-ink-faint group-hover:text-ink transition-colors">
             {footerText}
           </div>
         )}

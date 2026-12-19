@@ -249,10 +249,10 @@ export default function EventDetail() {
   if (accessError) {
     return (
       <div className="max-w-[1100px] mx-auto px-4 sm:px-8 py-12">
-        <div className="bg-[#FCFCFA] rounded-[16px] border border-red-200 p-8 text-center max-w-lg mx-auto">
-          <AlertTriangle className="size-8 text-red-600 mx-auto mb-3" />
-          <div className="text-[17px] font-medium text-[#171717]">Akses Ditolak</div>
-          <p className="text-[13.5px] text-[#6E6D6A] mt-1.5 mb-5">{accessError}</p>
+        <div className="bg-white rounded-[16px] border border-blue-200 p-8 text-center max-w-lg mx-auto">
+          <AlertTriangle className="size-8 text-blue-600 mx-auto mb-3" />
+          <div className="text-[17px] font-medium text-ink">Akses Ditolak</div>
+          <p className="text-[13.5px] text-ink-secondary mt-1.5 mb-5">{accessError}</p>
           <Link to="/events" className="cta-btn-dark inline-flex items-center px-4 py-2 text-[13px]">
             Kembali ke Daftar Acara
           </Link>
@@ -266,14 +266,14 @@ export default function EventDetail() {
       {/* Event Header */}
       {event && (
         <div className="mb-6 sm:mb-8">
-          <StackedCard accent="green" category="Dokumentasi Acara Kampus" meta={`${photos.length} foto`} bodyClassName="p-4 sm:p-8">
+          <StackedCard accent="royal" category="Dokumentasi Acara Kampus" meta={`${photos.length} foto`} bodyClassName="p-4 sm:p-8">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="min-w-0">
-                <h1 className="text-[24px] sm:text-[36px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717] break-words">
+                <h1 className="text-[24px] sm:text-[36px] font-normal leading-[1.15] tracking-[-0.025em] text-ink break-words">
                   {event.name}
                 </h1>
                 {event.description && (
-                  <p className="mt-2.5 text-[#6E6D6A] text-[13.5px] sm:text-[14.5px] max-w-2xl leading-relaxed">
+                  <p className="mt-2.5 text-ink-secondary text-[13.5px] sm:text-[14.5px] max-w-2xl leading-relaxed">
                     {event.description}
                   </p>
                 )}
@@ -285,7 +285,7 @@ export default function EventDetail() {
                       type="button"
                       onClick={() => (editingEvent ? setEditingEvent(false) : openEditEvent())}
                       data-testid="edit-event-detail-button"
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-black/[0.12] bg-white hover:bg-[#F5F5F2] text-[#171717] text-[12.5px] font-medium transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-black/[0.12] bg-white hover:bg-paper text-ink text-[12.5px] font-medium transition-colors cursor-pointer"
                     >
                       <Pencil className="size-3.5" />
                       <span>{editingEvent ? "Tutup Edit" : "Edit Acara"}</span>
@@ -297,7 +297,7 @@ export default function EventDetail() {
                       disabled={deletingEvent}
                       onClick={handleDeleteEvent}
                       data-testid="delete-event-detail-button"
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-red-200 bg-red-50 hover:bg-red-600 hover:text-white text-red-700 text-[12.5px] font-medium transition-colors disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-blue-200 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 text-[12.5px] font-medium transition-colors disabled:opacity-50 cursor-pointer"
                     >
                       <Trash2 className="size-3.5" />
                       <span>{deletingEvent ? "Menghapus..." : "Hapus Acara"}</span>
@@ -309,15 +309,15 @@ export default function EventDetail() {
             {editingEvent && canUpload && (
               <form
                 onSubmit={handleSaveEvent}
-                className="mt-5 p-4 rounded-[12px] bg-[#F5F5F2] border border-black/[0.08] space-y-3"
+                className="mt-5 p-4 rounded-[12px] bg-paper border border-black/[0.08] space-y-3"
                 data-testid="edit-event-detail-form"
               >
-                <div className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A]">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary">
                   Edit Detail Acara
                 </div>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="font-mono text-[11px] text-[#6E6D6A] block mb-1">Nama Acara *</label>
+                    <label className="font-mono text-[11px] text-ink-secondary block mb-1">Nama Acara *</label>
                     <input
                       type="text"
                       required
@@ -329,7 +329,7 @@ export default function EventDetail() {
                     />
                   </div>
                   <div>
-                    <label className="font-mono text-[11px] text-[#6E6D6A] block mb-1">Lokasi</label>
+                    <label className="font-mono text-[11px] text-ink-secondary block mb-1">Lokasi</label>
                     <input
                       type="text"
                       value={editForm.location}
@@ -338,7 +338,7 @@ export default function EventDetail() {
                     />
                   </div>
                   <div>
-                    <label className="font-mono text-[11px] text-[#6E6D6A] block mb-1">Tanggal</label>
+                    <label className="font-mono text-[11px] text-ink-secondary block mb-1">Tanggal</label>
                     <input
                       type="date"
                       value={editForm.date}
@@ -347,7 +347,7 @@ export default function EventDetail() {
                     />
                   </div>
                   <div>
-                    <label className="font-mono text-[11px] text-[#6E6D6A] block mb-1">Deskripsi</label>
+                    <label className="font-mono text-[11px] text-ink-secondary block mb-1">Deskripsi</label>
                     <input
                       type="text"
                       value={editForm.description}
@@ -375,10 +375,10 @@ export default function EventDetail() {
                 </div>
               </form>
             )}
-            <div className="mt-4 sm:mt-5 pt-4 border-t border-black/[0.06] flex flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px] sm:text-[12px] text-[#8F8E8B] font-mono">
+            <div className="mt-4 sm:mt-5 pt-4 border-t border-black/[0.06] flex flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px] sm:text-[12px] text-ink-faint font-mono">
               {isAdmin && (
-                <span className="flex items-center gap-1.5 text-[#171717] font-medium">
-                  <User className="size-3.5 shrink-0 text-[#6E6D6A]" />
+                <span className="flex items-center gap-1.5 text-ink font-medium">
+                  <User className="size-3.5 shrink-0 text-ink-secondary" />
                   Dibuat oleh: {event.created_by_name || "Panitia"}
                   {event.created_by_email ? ` (${event.created_by_email})` : ""}
                 </span>
@@ -395,7 +395,7 @@ export default function EventDetail() {
                   {event.date}
                 </span>
               )}
-              <span className="text-[#171717] font-medium">{photos.length} Total Foto</span>
+              <span className="text-ink font-medium">{photos.length} Total Foto</span>
             </div>
           </StackedCard>
         </div>
@@ -405,7 +405,7 @@ export default function EventDetail() {
       {canUpload && (
         <label
           data-testid="bulk-upload-dropzone"
-          className="block rounded-[16px] border border-dashed border-black/[0.2] bg-[#FCFCFA] hover:bg-white hover:border-[#171717] p-5 sm:p-8 text-center cursor-pointer transition-all mb-6 sm:mb-8"
+          className="block rounded-[16px] border border-dashed border-black/[0.2] bg-white hover:bg-white hover:border-ink p-5 sm:p-8 text-center cursor-pointer transition-all mb-6 sm:mb-8"
         >
           <input
             type="file"
@@ -420,21 +420,21 @@ export default function EventDetail() {
             data-testid="bulk-upload-input"
           />
           <div className="flex flex-col items-center gap-2">
-            <div className="size-11 sm:size-12 rounded-[12px] bg-[#F5F5F2] border border-black/[0.08] text-[#171717] grid place-items-center mb-1">
+            <div className="size-11 sm:size-12 rounded-[12px] bg-paper border border-black/[0.08] text-ink grid place-items-center mb-1">
               {uploading ? <Loader2 className="size-5 animate-spin" /> : <Upload className="size-5" />}
             </div>
-            <div className="text-[14px] sm:text-[15px] font-medium text-[#171717]">
+            <div className="text-[14px] sm:text-[15px] font-medium text-ink">
               {uploading
                 ? progress.total > 0
                   ? `Mengunggah ${progress.done} dari ${progress.total} foto...`
                   : "Memeriksa kualitas foto..."
                 : "Pilih Foto Dokumentasi"}
             </div>
-            <p className="text-[12.5px] sm:text-[13px] text-[#6E6D6A] max-w-md">
+            <p className="text-[12.5px] sm:text-[13px] text-ink-secondary max-w-md">
               Mendukung JPG, JPEG, PNG, WebP sekaligus. Foto otomatis diproses dan didistribusikan ke galeri pengguna.
             </p>
             {minRes > 0 && (
-              <p className="text-[11.5px] sm:text-[12px] font-mono text-amber-800 bg-amber-50 border border-amber-200 rounded-[8px] px-2.5 py-1 mt-1">
+              <p className="text-[11.5px] sm:text-[12px] font-mono text-slate-800 bg-slate-50 border border-slate-200 rounded-[8px] px-2.5 py-1 mt-1">
                 Minimal {minRes} px (sisi terpanjang). Foto kiriman WhatsApp biasanya ditolak.
               </p>
             )}
@@ -446,23 +446,23 @@ export default function EventDetail() {
       {canUpload && rejectedFiles.length > 0 && (
         <div
           data-testid="upload-rejected-list"
-          className="mb-6 sm:mb-8 rounded-[14px] border border-red-200 bg-red-50/80 p-4 sm:p-5"
+          className="mb-6 sm:mb-8 rounded-[14px] border border-blue-200 bg-blue-50/80 p-4 sm:p-5"
         >
           <div className="flex items-start justify-between gap-3 mb-2.5">
-            <div className="flex items-center gap-2 text-[13.5px] font-medium text-red-800">
+            <div className="flex items-center gap-2 text-[13.5px] font-medium text-blue-800">
               <AlertTriangle className="size-4 shrink-0" />
               {rejectedFiles.length} foto gagal diunggah
             </div>
             <button
               type="button"
               onClick={() => setRejectedFiles([])}
-              className="size-7 rounded-[8px] grid place-items-center text-red-700 hover:bg-red-100 cursor-pointer"
+              className="size-7 rounded-[8px] grid place-items-center text-blue-700 hover:bg-blue-100 cursor-pointer"
               title="Tutup"
             >
               <X className="size-4" />
             </button>
           </div>
-          <ul className="space-y-1.5 text-[12.5px] text-red-800 max-h-60 overflow-y-auto">
+          <ul className="space-y-1.5 text-[12.5px] text-blue-800 max-h-60 overflow-y-auto">
             {rejectedFiles.map((r, i) => (
               <li key={`${r.filename}-${i}`} className="leading-snug">
                 <span className="font-mono break-all">{r.filename}</span>: {r.reason}
@@ -475,17 +475,17 @@ export default function EventDetail() {
       {/* Pipeline Status Counters */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8" data-testid="pipeline-status-bar">
         {[
-          { label: "Dalam Antrean", v: stats.queued, Icon: Clock, tint: "text-[#6E6D6A]" },
-          { label: "Sedang Diproses", v: stats.processing, Icon: Loader2, tint: "text-amber-700" },
-          { label: "Selesai Diproses", v: stats.done, Icon: CheckCircle2, tint: "text-emerald-700" },
-          { label: "Gagal", v: stats.failed, Icon: AlertTriangle, tint: "text-red-600" },
+          { label: "Dalam Antrean", v: stats.queued, Icon: Clock, tint: "text-ink-secondary" },
+          { label: "Sedang Diproses", v: stats.processing, Icon: Loader2, tint: "text-slate-700" },
+          { label: "Selesai Diproses", v: stats.done, Icon: CheckCircle2, tint: "text-sky-700" },
+          { label: "Gagal", v: stats.failed, Icon: AlertTriangle, tint: "text-blue-600" },
         ].map((s) => (
-          <div key={s.label} className="bg-[#FCFCFA] rounded-[14px] border border-black/[0.08] p-3.5 sm:p-4 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-            <div className="flex items-center justify-between gap-1 text-[11.5px] sm:text-[12px] text-[#8F8E8B] mb-2">
+          <div key={s.label} className="bg-white rounded-[14px] border border-black/[0.08] p-3.5 sm:p-4 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+            <div className="flex items-center justify-between gap-1 text-[11.5px] sm:text-[12px] text-ink-faint mb-2">
               <span className="truncate">{s.label}</span>
               <s.Icon className={`size-3.5 shrink-0 ${s.tint}`} />
             </div>
-            <div className="font-mono text-[22px] sm:text-[26px] font-medium text-[#171717] leading-none">{s.v}</div>
+            <div className="font-mono text-[22px] sm:text-[26px] font-medium text-ink leading-none">{s.v}</div>
           </div>
         ))}
       </div>
@@ -503,8 +503,8 @@ export default function EventDetail() {
               onClick={() => setFilter(tab.key)}
               className={`px-3 py-1.5 rounded-[8px] transition-colors cursor-pointer ${
                 filter === tab.key
-                  ? "bg-black/[0.08] text-[#171717] font-medium"
-                  : "text-[#6E6D6A] hover:text-[#171717] hover:bg-black/[0.04]"
+                  ? "bg-black/[0.08] text-ink font-medium"
+                  : "text-ink-secondary hover:text-ink hover:bg-black/[0.04]"
               }`}
             >
               {tab.label}
@@ -512,17 +512,17 @@ export default function EventDetail() {
           ))}
         </div>
 
-        <div className="text-[11.5px] sm:text-[12px] font-mono text-[#8F8E8B]">
+        <div className="text-[11.5px] sm:text-[12px] font-mono text-ink-faint">
           Menampilkan {filteredPhotos.length} foto
         </div>
       </div>
 
       {/* Photo Grid */}
       {filteredPhotos.length === 0 ? (
-        <div className="bg-[#FCFCFA] rounded-[16px] border border-dashed border-black/[0.15] p-8 sm:p-12 text-center text-[#6E6D6A]">
-          <ImageIcon className="size-8 text-[#8F8E8B] mx-auto mb-3" />
-          <div className="text-[15px] font-medium text-[#171717]">Tidak ada foto dalam kategori ini</div>
-          <p className="text-[13px] text-[#8F8E8B] mt-1">Silakan pilih kategori lain atau unggah foto baru.</p>
+        <div className="bg-white rounded-[16px] border border-dashed border-black/[0.15] p-8 sm:p-12 text-center text-ink-secondary">
+          <ImageIcon className="size-8 text-ink-faint mx-auto mb-3" />
+          <div className="text-[15px] font-medium text-ink">Tidak ada foto dalam kategori ini</div>
+          <p className="text-[13px] text-ink-faint mt-1">Silakan pilih kategori lain atau unggah foto baru.</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4" data-testid="event-photos-grid">
@@ -552,7 +552,7 @@ export default function EventDetail() {
                   data-testid={`delete-photo-${p.id}`}
                   title="Hapus foto"
                   aria-label="Hapus foto"
-                  className="absolute top-2 left-2 size-7 rounded-full bg-black/65 hover:bg-red-600 text-white grid place-items-center backdrop-blur-md transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-50 cursor-pointer z-10"
+                  className="absolute top-2 left-2 size-7 rounded-full bg-black/65 hover:bg-blue-600 text-white grid place-items-center backdrop-blur-md transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-50 cursor-pointer z-10"
                 >
                   {deletingPhotoId === p.id ? (
                     <Loader2 className="size-3.5 animate-spin" />
@@ -566,16 +566,16 @@ export default function EventDetail() {
                 <span
                   className={`px-2 py-0.5 rounded-full backdrop-blur-md ${
                     p.status === "done"
-                      ? "bg-[#171717]/80 text-white"
+                      ? "bg-ink/80 text-white"
                       : p.status === "processing"
-                      ? "bg-amber-600/90 text-white animate-pulse"
+                      ? "bg-slate-600/90 text-white animate-pulse"
                       : "bg-black/60 text-white"
                   }`}
                 >
                   {p.status === "done" ? "Selesai" : p.status === "processing" ? "Memproses" : p.status}
                 </span>
                 {p.match_count > 0 && (
-                  <span className="rounded-full bg-emerald-600/95 text-white px-2 py-0.5 font-medium">
+                  <span className="rounded-full bg-sky-600/95 text-white px-2 py-0.5 font-medium">
                     {p.match_count} cocok
                   </span>
                 )}
@@ -583,7 +583,7 @@ export default function EventDetail() {
 
               <div className="absolute inset-x-0 bottom-0 p-2 sm:p-2.5 bg-gradient-to-t from-black/75 via-black/30 to-transparent text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-[10.5px] sm:text-[11px] font-mono flex items-center justify-between">
                 <span>{p.face_count} wajah</span>
-                {p.match_count > 0 && <span className="text-emerald-300">{p.match_count} cocok</span>}
+                {p.match_count > 0 && <span className="text-sky-300">{p.match_count} cocok</span>}
               </div>
             </div>
           ))}
@@ -593,6 +593,9 @@ export default function EventDetail() {
       {selected && (
         <PhotoViewer
           photoId={selected}
+          photo={photos.find((p) => p.id === selected)}
+          eventName={event?.name}
+          previewWidth={420}
           onClose={() => setSelected(null)}
           canDelete={canUpload}
           onDeleted={removePhotoFromState}

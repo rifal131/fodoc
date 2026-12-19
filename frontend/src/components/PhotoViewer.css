@@ -1,0 +1,207 @@
+.pv-overlay, .pv-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--blue-soft);
+}
+.pv-viewer {
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  outline: none;
+  overscroll-behavior: contain;
+  isolation: isolate;
+}
+.pv-viewer button {
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+}
+.pv-viewer button:focus-visible { outline: 3px solid #77bdff; outline-offset: 2px; }
+.pv-viewer button:disabled { cursor: default; opacity: .52; }
+.pv-image { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.pv-backdrop {
+  position: absolute;
+  inset: -36px;
+  background-position: center;
+  background-size: cover;
+  filter: blur(26px) saturate(.72) brightness(.82);
+  opacity: .7;
+}
+.pv-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.pv-stage:active { cursor: grabbing; }
+.pv-transform, .pv-transform img, .pv-boxes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  object-fit: contain;
+}
+.pv-pending { opacity: 0; }
+.pv-actions {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 15px);
+  left: max(15px, env(safe-area-inset-left, 0px));
+  right: max(15px, env(safe-area-inset-right, 0px));
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+.pv-actions button, .pv-tools, .pv-warning, .pv-wait {
+  color: #fff;
+  background: #0b2b56d9;
+  border: 1px solid #ffffff47;
+  border-radius: 99px;
+  box-shadow: 0 3px 10px #17202b22;
+  backdrop-filter: blur(12px);
+}
+.pv-actions button {
+  height: 44px;
+  min-width: 44px;
+  pointer-events: auto;
+}
+.pv-actions svg, .pv-tools svg:not([size]), .pv-remove svg { width: 19px; height: 19px; }
+.pv-actions button:first-child { margin-right: auto; }
+.pv-actions button[aria-pressed="true"] { background: var(--blue); color: white; }
+.pv-actions .pv-download { padding: 0 15px; }
+.pv-tools {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  bottom: 45px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 3px;
+}
+.pv-tools button { height: 43px; min-width: 44px; border-radius: 99px; }
+.pv-tools .pv-reset {
+  min-width: 70px;
+  font: 500 13px 'IBM Plex Mono', monospace;
+  gap: 4px;
+}
+.pv-tools .pv-reset svg { width: 13px; }
+.pv-wait, .pv-warning {
+  display: flex;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 16px;
+  font-size: 13px;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+.pv-warning button, .pv-scroll p button { text-decoration: underline; flex: none; }
+.pv-sheet {
+  position: relative;
+  flex-shrink: 0;
+  background: white;
+  border-radius: 27px 27px 0 0;
+  margin-top: -12px;
+  padding: 33px 22px calc(17px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -4px 24px #1d2e4110;
+  text-align: center;
+}
+.pv-sheet .pv-toggle {
+  position: absolute;
+  top: -21px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  min-height: 42px;
+  min-width: 138px;
+  padding: 0 18px;
+  background: var(--blue);
+  color: white;
+  box-shadow: 0 5px 15px #155ed433;
+  font-weight: 600;
+}
+.pv-toggle svg { width: 17px; }
+.pv-sheet h2 {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -.015em;
+}
+.pv-scroll {
+  max-height: 37vh;
+  max-height: 37dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-width: 640px;
+  margin: 12px auto 0;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  padding-right: 5px;
+  scrollbar-width: thin;
+}
+.pv-scroll dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-block: 12px 19px; }
+.pv-scroll dl > div { min-width: 0; }
+.pv-scroll dt { color: var(--ink-secondary); font-size: 12px; }
+.pv-scroll dd { font-weight: 500; margin-top: 4px; overflow-wrap: anywhere; }
+.pv-match {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--blue-line);
+}
+.pv-match small { display: block; color: var(--ink-secondary); font: 12px 'IBM Plex Mono', monospace; }
+.pv-match strong { white-space: nowrap; font-weight: 500; color: var(--blue-deep); }
+.pv-scroll .pv-remove { min-height: 44px; width: 100%; background: var(--blue-soft); color: var(--blue-deep); border-radius: 12px; margin: 8px 0; }
+.pv-sheet [role="alert"] { color: var(--blue-deep); font-size: 13px; margin-top: 7px; }
+@media (min-width: 840px) {
+  .pv-actions { top: 22px; left: 24px; right: 24px; }
+  .pv-sheet { align-self: center; width: min(680px, 90vw); position: absolute; bottom: 0; }
+  .pv-tools { bottom: 113px; }
+  .pv-stage { bottom: 90px; }
+  .pv-viewer:has(.pv-expanded) { flex-direction: row; }
+  .pv-sheet.pv-expanded {
+    position: relative;
+    border-radius: 24px 0 0 24px;
+    width: clamp(310px, 32vw, 410px);
+    height: 100%;
+    margin: 0 0 0 -10px;
+    padding: 86px 25px 22px;
+    display: flex;
+    flex-direction: column;
+  }
+  .pv-expanded .pv-toggle { top: 22px; }
+  .pv-expanded .pv-scroll { max-height: none; width: 100%; }
+  .pv-viewer:has(.pv-expanded) .pv-tools { bottom: 26px; }
+  .pv-viewer:has(.pv-expanded) .pv-stage { bottom: 0; }
+}
+@media (hover: hover) {
+  .pv-actions button:not(:disabled):hover, .pv-tools button:not(:disabled):hover { background-color: #0c3366f5; }
+  .pv-actions button[aria-pressed="true"]:hover, .pv-toggle:hover { background-color: var(--blue-deep); }
+}
+@media (max-height: 500px) and (max-width: 839px) {
+  .pv-actions { top: 8px; }
+  .pv-tools { bottom: 36px; }
+  .pv-sheet { padding: 25px 20px 8px; }
+  .pv-scroll { margin-top: 0; max-height: 32vh; }
+  .pv-viewer:has(.pv-expanded) .pv-tools { left: 10px; transform: none; }
+}

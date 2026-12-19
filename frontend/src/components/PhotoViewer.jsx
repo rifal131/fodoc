@@ -1,334 +1,267 @@
 import { useEffect, useRef, useState } from "react";
-import api, { fileSrc } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
-import { isPenggunaFoto } from "@/lib/roles";
-import { X, UserX, Download, Eye, EyeOff, Trash2 } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
+import {
+  ArrowLeft, ChevronDown, ChevronUp, Download, Heart, ImageOff, Minus, Plus,
+  ScanFace, Trash2, UserX, RotateCcw,
+} from "lucide-react";
 import { toast } from "sonner";
+import { isAndroid, saveDocument } from "@/mobile/platform";
+import { useAuth } from "@/context/AuthContext";
+import api, { fileSrc, formatApiError } from "@/lib/api";
+import { isPenggunaFoto } from "@/lib/roles";
+import { usePhotoZoom, MAX_ZOOM, MIN_ZOOM } from "./usePhotoZoom";
+import "./PhotoViewer.css";
 
-export default function PhotoViewer({ photoId, onClose, onNotMyPhoto, canDelete = false, onDeleted }) {
-  const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [reporting, setReporting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [showBoxes, setShowBoxes] = useState(true);
-  const imgRef = useRef(null);
-  const [imgSize, setImgSize] = useState({ w: 0, h: 0, nw: 1, nh: 1 });
+const statusLabels = { queued: "Dalam antrean", processing: "Diproses", done: "Selesai", failed: "Gagal" };
 
-  useEffect(() => {
-    api.get(`/photos/${photoId}`).then(({ data }) => setData(data));
-  }, [photoId]);
+function FaceBoxes({ data, matches, student, user, size }) {
+  const width = data.image_width || size.width;
+  const height = data.image_height || size.height;
+  const byFace = new Map(matches.map((m) => [m.face_id, m]));
+  return (
+    <svg className="pv-boxes" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      {(data.faces || []).map((face) => {
+        if (face.box?.length !== 4) return null;
+        const [left, top, right, bottom] = face.box;
+        const match = byFace.get(face.face_id);
+        const recognized = student ? face.is_me || !!match : face.status === "COCOK" || match?.status === "COCOK";
+        const label = student ? user.name : match?.name || face.top1_name;
+        const fontSize = Math.max(width, height) / 39;
+        return (
+          <g key={face.face_id} data-testid={`face-box-${face.face_id}`}>
+            <rect x={left} y={top} width={right - left} height={bottom - top}
+              fill="none" stroke={recognized ? "#62c4ff" : "#fff"} strokeWidth={recognized ? 3 : 2}
+              strokeDasharray={recognized ? undefined : "6 4"} vectorEffect="non-scaling-stroke" />
+            {recognized && label && (
+              <text x={left} y={top > fontSize * 1.5 ? top - fontSize * 0.3 : top + fontSize}
+                fontSize={fontSize} stroke="#102f57" strokeWidth={fontSize * 0.2} paintOrder="stroke" fill="white">
+                {label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
-  const onImgLoad = () => {
-    if (!imgRef.current) return;
-    const el = imgRef.current;
-    setImgSize({
-      w: el.clientWidth,
-      h: el.clientHeight,
-      nw: el.naturalWidth || 1,
-      nh: el.naturalHeight || 1,
-    });
+function PhotoStage({ url, preview, name, overlays, retry }) {
+  const [size, setSize] = useState(null);
+  const [fullReady, setFullReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const { handlers, scale, transform, zoom, reset } = usePhotoZoom(size ? size.width / size.height : 1);
+
+  const loaded = async (event, original) => {
+    const image = event.currentTarget;
+    if (original && image.decode) {
+      try { await image.decode(); }
+      catch { if (!image.naturalWidth) return; }
+      if (!image.isConnected) return;
+    }
+    const dimensions = { width: image.naturalWidth, height: image.naturalHeight };
+    setSize((prior) => (original || !prior) ? dimensions : prior);
+    if (original) setFullReady(true);
   };
-
-  const handleNotMe = async () => {
-    if (
-      !window.confirm(
-        "Tandai foto ini sebagai BUKAN FOTO ANDA? Foto ini akan dikeluarkan dari galeri pribadi Anda dan dicatat untuk evaluasi false acceptance sistem."
-      )
-    ) {
-      return;
-    }
-    setReporting(true);
-    try {
-      await api.post(`/photos/${photoId}/not-me`);
-      toast.success("Foto ditandai bukan milik Anda dan dikeluarkan dari galeri.");
-      if (onNotMyPhoto) onNotMyPhoto(photoId);
-      onClose();
-    } catch (err) {
-      toast.error(err.response?.data?.detail || "Gagal menandai foto");
-    } finally {
-      setReporting(false);
-    }
-  };
-
-  const handleDownload = async () => {
-    if (!data?.url) return;
-    const downloadName = data.original_filename || `foto_fodoc_${photoId.slice(0, 8)}.jpg`;
-    const baseSrc = fileSrc(data.url);
-    const sep = baseSrc.includes("?") ? "&" : "?";
-    const downloadUrl = `${baseSrc}${sep}dl=1&filename=${encodeURIComponent(downloadName)}`;
-    try {
-      const res = await fetch(downloadUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = downloadName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
-      toast.success("Foto resolusi asli berhasil diunduh");
-    } catch {
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = downloadName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  };
-
-  const handleDeletePhoto = async () => {
-    if (!window.confirm("Hapus foto ini secara permanen dari acara dan galeri mahasiswa?")) {
-      return;
-    }
-    setDeleting(true);
-    try {
-      await api.delete(`/photos/${photoId}`);
-      toast.success("Foto berhasil dihapus");
-      if (onDeleted) onDeleted(photoId);
-      onClose();
-    } catch (err) {
-      toast.error(err.response?.data?.detail || "Gagal menghapus foto");
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  const nw = data?.image_width || imgSize.nw || 1;
-  const nh = data?.image_height || imgSize.nh || 1;
-
-  const matchByFaceId = {};
-  (data?.matches || []).forEach((m) => {
-    matchByFaceId[m.face_id] = m;
-  });
-
-  const isStudent = isPenggunaFoto(user?.role);
-
-  // PRIVASI MAHASISWA: Mahasiswa HANYA boleh melihat kecocokan dirinya sendiri!
-  const displayMatches = (data?.matches || []).filter((m) => {
-    if (isStudent) {
-      return (
-        m.status === "COCOK" &&
-        (m.user_id === user?.id || m.name === user?.name)
-      );
-    }
-    return true;
-  });
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-6"
-      data-testid="photo-viewer"
-    >
-      <div className="relative max-w-[1160px] w-full max-h-[94vh] sm:max-h-[90vh] bg-[#FCFCFA] rounded-[16px] sm:rounded-[20px] border border-black/[0.12] shadow-2xl overflow-y-auto lg:overflow-hidden flex flex-col lg:grid lg:grid-cols-[1fr_340px]">
-        {/* Left: Dark Charcoal Image Stage */}
-        <div className="relative bg-[#141413] flex flex-col min-h-0">
-          {/* Clean Top Toolbar (never overlaps photo or close button on mobile) */}
-          <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3 bg-[#141413] border-b border-white/10 shrink-0">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-              <button
-                onClick={() => setShowBoxes((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[9px] bg-white/10 hover:bg-white/15 text-white text-[11.5px] sm:text-[12px] font-medium border border-white/15 transition-colors cursor-pointer"
-              >
-                {showBoxes ? (
-                  <>
-                    <EyeOff className="size-3.5 text-amber-300 shrink-0" />
-                    <span className="hidden sm:inline">Sembunyikan Kotak</span>
-                    <span className="sm:hidden">Sembunyikan</span>
-                  </>
-                ) : (
-                  <>
-                    <Eye className="size-3.5 text-emerald-400 shrink-0" />
-                    <span className="hidden sm:inline">Tampilkan Kotak</span>
-                    <span className="sm:hidden">Tampilkan</span>
-                  </>
-                )}
-              </button>
+    <>
+      <div className="pv-stage" data-testid="photo-stage" data-zoom={scale.toFixed(3)} {...handlers}>
+        <div className="pv-transform" style={{ transform }}>
+          {preview && !previewFailed && !fullReady && (
+            <img src={preview} alt="" draggable={false} data-testid="photo-preview"
+              onLoad={(e) => loaded(e, false)} onError={() => setPreviewFailed(true)} />
+          )}
+          {url && !failed && (
+            <img className={fullReady ? "" : "pv-pending"} src={fileSrc(url)}
+              alt={name} draggable={false} decoding="async" fetchPriority="high"
+              onLoad={(e) => loaded(e, true)} onError={() => setFailed(true)}
+              data-testid="photo-original" />
+          )}
+          {size && overlays && <FaceBoxes {...overlays} size={size} />}
+        </div>
+        {(!preview || previewFailed) && !size && !failed && !retry && <span className="pv-wait" role="status">Memuat foto…</span>}
+      </div>
+      {(failed || retry) && (
+        <div className="pv-warning" role="alert">
+          <ImageOff size={18} />{size ? "Foto asli belum tersedia." : "Foto belum bisa dibuka."}
+          <button onClick={() => { setFailed(false); setPreviewFailed(false); retry?.(); }}>Coba lagi</button>
+        </div>
+      )}
+      <div className="pv-tools" role="group" aria-label="Ukuran foto">
+        <button onClick={() => zoom(0.8)} disabled={scale <= MIN_ZOOM} aria-label="Perkecil foto"><Minus /></button>
+        <button className="pv-reset" onClick={reset} aria-label="Kembalikan ukuran foto" title="Ukuran awal (0)">
+          {Math.round(scale * 100)}% {scale !== 1 && <RotateCcw size={13} />}
+        </button>
+        <button onClick={() => zoom(1.25)} disabled={scale >= MAX_ZOOM} aria-label="Perbesar foto"><Plus /></button>
+      </div>
+    </>
+  );
+}
 
-              <button
-                onClick={handleDownload}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[9px] bg-white hover:bg-[#F5F5F2] text-[#171717] text-[11.5px] sm:text-[12px] font-medium transition-colors shadow-sm cursor-pointer"
-              >
-                <Download className="size-3.5 shrink-0" />
-                <span>Unduh Asli</span>
-              </button>
+export default function PhotoViewer({
+  photoId, photo, eventName, previewWidth, favorite, onFavorite, onClose, onNotMyPhoto,
+  canDelete = false, onDeleted,
+}) {
+  const { user } = useAuth();
+  const opener = useRef(document.activeElement);
+  const [detail, setDetail] = useState(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [boxes, setBoxes] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [notice, setNotice] = useState("");
+  const student = isPenggunaFoto(user.role);
+  const source = photo?.url || (photo?.stored_filename ? "/api/files/" + photo.stored_filename : detail?.url);
+  const title = photo?.event_name || eventName || detail?.original_filename || "Foto acara";
+  const thumbnail = source ? fileSrc(source, previewWidth || 420) : "";
+  const matches = (detail?.matches || []).filter((match) => !student ||
+    (match.status === "COCOK" && match.user_id === user.id));
 
-              {canDelete && (
-                <button
-                  onClick={handleDeletePhoto}
-                  disabled={deleting}
-                  data-testid="delete-photo-viewer-button"
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[9px] bg-red-600/90 hover:bg-red-600 text-white text-[11.5px] sm:text-[12px] font-medium transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
-                >
-                  <Trash2 className="size-3.5 shrink-0" />
-                  <span>{deleting ? "Menghapus..." : "Hapus Foto"}</span>
+  // The gallery already has a usable image. Request metadata independently
+  // and keep the fitted preview on screen until the original is decoded.
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get("/photos/" + photoId, { signal: controller.signal, timeout: 20000 })
+      .then(({ data }) => { if (!controller.signal.aborted) setDetail(data); })
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [photoId, attempt]);
+
+  const retry = () => {
+    setError(false);
+    setAttempt((n) => n + 1);
+  };
+  const remove = async () => {
+    const message = canDelete ? "Hapus foto ini secara permanen dari acara dan semua galeri?"
+      : "Tandai sebagai bukan foto Anda dan keluarkan dari galeri pribadi?";
+    if (!window.confirm(message)) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      if (canDelete) {
+        await api.delete("/photos/" + photoId);
+        onDeleted?.(photoId);
+      } else {
+        await api.post("/photos/" + photoId + "/not-me");
+        onNotMyPhoto?.(photoId);
+      }
+      toast.success(canDelete ? "Foto berhasil dihapus." : "Foto dikeluarkan dari galeri Anda.");
+      onClose();
+    } catch (err) {
+      setNotice(formatApiError(err.response?.data?.detail));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const download = async () => {
+    if (!source || downloading) return;
+    const name = detail?.original_filename || photo?.original_filename || "foto_fodoc_" + photoId.slice(0, 8) + ".jpg";
+    const url = new URL(fileSrc(source));
+    url.searchParams.set("dl", "1");
+    url.searchParams.set("filename", name);
+    if (isAndroid) return saveDocument({ url: url.href, name });
+    setDownloading(true);
+    setNotice("");
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error();
+      const link = document.createElement("a");
+      const objectUrl = URL.createObjectURL(await res.blob());
+      link.href = objectUrl;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+    } catch {
+      setNotice("Gagal mengunduh foto asli. Periksa koneksi dan coba lagi.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="pv-overlay" />
+        <Dialog.Content className="pv-viewer" data-testid="photo-viewer" aria-describedby={undefined}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            opener.current?.focus?.({ preventScroll: true });
+          }}>
+          <Dialog.Title className="sr-only">Pratinjau {title}</Dialog.Title>
+          <div className="pv-image">
+            {thumbnail && <div className="pv-backdrop" aria-hidden="true"
+              style={{ backgroundImage: "url(" + JSON.stringify(thumbnail) + ")" }} />}
+            <PhotoStage url={source} preview={thumbnail} name={title} retry={!source && error ? retry : null}
+              overlays={boxes && detail ? { data: detail, matches, user, student } : null} />
+            <div className="pv-actions">
+              <Dialog.Close data-testid="photo-viewer-close" data-android-dismiss="" aria-label="Tutup pratinjau">
+                <ArrowLeft />
+              </Dialog.Close>
+              {onFavorite && (
+                <button onClick={onFavorite} aria-pressed={favorite} aria-label={favorite ? "Hapus dari favorit" : "Tambah ke favorit"}>
+                  <Heart fill={favorite ? "currentColor" : "none"} />
+                </button>
+              )}
+              {!!detail?.faces?.length && (
+                <button onClick={() => setBoxes(!boxes)} aria-pressed={boxes} title="Kotak wajah"
+                  aria-label={boxes ? "Sembunyikan kotak wajah" : "Tampilkan kotak wajah"}>
+                  <ScanFace />
+                </button>
+              )}
+              <button onClick={download} disabled={!source || downloading} className="pv-download">
+                <Download /> <span>{downloading ? "Mengunduh…" : "Unduh Asli"}</span>
+              </button>
+            </div>
+          </div>
+          <section className={"pv-sheet" + (expanded ? " pv-expanded" : "")}>
+            <button className="pv-toggle" aria-expanded={expanded} aria-controls="photo-info"
+              onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Tutup detail" : "Detail foto"}
+              {expanded ? <ChevronDown /> : <ChevronUp />}
+            </button>
+            <h2>{title}</h2>
+            {notice && <p role="alert">{notice}</p>}
+            <div hidden={!expanded} id="photo-info" className="pv-scroll">
+              {!detail && !error && <p>Memuat informasi foto…</p>}
+              {error && <p role="alert">Detail belum bisa dimuat. <button onClick={retry}>Coba lagi</button></p>}
+              {detail && (
+                <>
+                  <dl>
+                    {detail.original_filename && <div><dt>Nama berkas</dt><dd>{detail.original_filename}</dd></div>}
+                    {detail.image_width && detail.image_height ? <div><dt>Resolusi</dt><dd>{detail.image_width} × {detail.image_height} px</dd></div> : null}
+                    <div><dt>Status</dt><dd>{statusLabels[detail.status] || detail.status || "–"}</dd></div>
+                    <div><dt>Wajah terdeteksi</dt><dd>{detail.face_count ?? 0}</dd></div>
+                    <div><dt>{student ? "Wajah Anda" : "Pengguna cocok"}</dt>
+                      <dd>{student ? (matches.length ? "Cocok" : "Belum terkonfirmasi") : detail.match_count ?? 0}</dd>
+                    </div>
+                    <div><dt>Kondisi cahaya</dt><dd>{detail.condition || "Normal"}</dd></div>
+                    <div><dt>Restorasi adaptif</dt><dd>{detail.used_restoration ? "Aktif" : "Tidak"}</dd></div>
+                  </dl>
+                  {matches.map((match) => (
+                    <div className="pv-match" key={match.face_id}>
+                      <span>{match.name} {match.nim && <small>{match.nim}</small>}</span>
+                      <strong>{(match.similarity * 100).toFixed(1)}% cocok</strong>
+                    </div>
+                  ))}
+                </>
+              )}
+              {(canDelete || (student && onNotMyPhoto)) && (
+                <button disabled={busy} className="pv-remove" onClick={remove}
+                  data-testid={canDelete ? "delete-photo-viewer-button" : "not-my-photo-button"}>
+                  {canDelete ? <Trash2 /> : <UserX />}
+                  {busy ? "Memproses…" : canDelete ? "Hapus Foto" : "Bukan Foto Saya"}
                 </button>
               )}
             </div>
-
-            <button
-              onClick={onClose}
-              data-testid="photo-viewer-close"
-              aria-label="Tutup pratinjau"
-              className="size-8 rounded-full bg-white/15 hover:bg-white/25 text-white grid place-items-center transition-colors cursor-pointer shrink-0"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-
-          <div className="flex-1 flex items-center justify-center p-3 sm:p-4 min-h-[240px] sm:min-h-[320px] overflow-hidden">
-            {data && (
-              <div className="relative inline-block max-h-[52vh] lg:max-h-[78vh] max-w-full">
-                <img
-                  ref={imgRef}
-                  src={fileSrc(data.url)}
-                  onLoad={onImgLoad}
-                  alt=""
-                  className="max-h-[52vh] lg:max-h-[78vh] max-w-full w-auto h-auto block select-none rounded-[10px]"
-                />
-
-                {showBoxes &&
-                  (data.faces || []).map((f) => {
-                    const [x1, y1, x2, y2] = f.box;
-                    const left = `${(x1 / nw) * 100}%`;
-                    const top = `${(y1 / nh) * 100}%`;
-                    const width = `${((x2 - x1) / nw) * 100}%`;
-                    const height = `${((y2 - y1) / nh) * 100}%`;
-
-                    const match = matchByFaceId[f.face_id];
-                    const isHighlighted = isStudent
-                      ? f.is_me === true || (match && (match.user_id === user?.id || match.name === user?.name))
-                      : f.status === "COCOK" || (match && match.status === "COCOK");
-
-                    const displayName = isStudent
-                      ? user?.name || "Anda"
-                      : match?.name || f.top1_name || "Mahasiswa";
-                    const labelAbove = y1 / nh >= 0.06;
-
-                    return (
-                      <div
-                        key={f.face_id}
-                        className="group absolute pointer-events-auto rounded-[2px]"
-                        style={{
-                          left,
-                          top,
-                          width,
-                          height,
-                          borderWidth: 2,
-                          borderStyle: "solid",
-                          borderColor: isHighlighted ? "#16A34A" : "#EF4444",
-                          boxShadow: isHighlighted ? "0 0 10px rgba(22, 163, 74, 0.55)" : "none",
-                        }}
-                        data-testid={`face-box-${f.face_id}`}
-                      >
-                        {isHighlighted && (
-                          <div
-                            className={`absolute left-0 font-mono text-[9.5px] sm:text-[10px] font-medium px-1.5 sm:px-2 py-0.5 whitespace-nowrap shadow-md pointer-events-none z-10 rounded-[3px] bg-emerald-600 text-white ${
-                              labelAbove ? "-top-6" : "top-0"
-                            }`}
-                          >
-                            {displayName}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right: Warm Paper Metadata Sidebar */}
-        <aside className="p-4 sm:p-6 bg-[#F5F5F2] border-t lg:border-t-0 lg:border-l border-black/[0.08] lg:overflow-y-auto flex flex-col justify-between">
-          <div className="space-y-6">
-            <div>
-              <span className="font-mono text-[11px] uppercase tracking-wider text-[#8F8E8B]">
-                Informasi Citra
-              </span>
-              <h3 className="text-[20px] font-medium tracking-[-0.015em] text-[#171717] mt-1">
-                Detail Pengenalan
-              </h3>
-            </div>
-
-            <div className="space-y-2.5 bg-[#FCFCFA] p-4 rounded-[14px] border border-black/[0.08] text-[12.5px]">
-              <div className="flex justify-between items-center">
-                <span className="text-[#6E6D6A]">Status</span>
-                <span className="font-mono text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-[6px] uppercase">
-                  {data?.status || "DONE"}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[#6E6D6A]">Total Wajah Terdeteksi</span>
-                <span className="font-mono font-medium text-[#171717]">{data?.face_count ?? 0}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[#6E6D6A]">
-                  {isStudent ? "Verifikasi Wajah Anda" : "Pengguna Cocok"}
-                </span>
-                <span className="font-mono font-medium text-emerald-700">
-                  {isStudent
-                    ? displayMatches.length > 0
-                      ? "COCOK (1)"
-                      : "0"
-                    : data?.match_count ?? 0}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[#6E6D6A]">Kondisi Cahaya</span>
-                <span className="capitalize text-[#171717]">{data?.condition || "Normal"}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[#6E6D6A]">Restorasi Adaptif</span>
-                <span className="text-[#171717]">{data?.used_restoration ? "Aktif" : "Tidak"}</span>
-              </div>
-            </div>
-
-            <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#8F8E8B] mb-2.5">
-                {isStudent ? "Identitas Anda Terverifikasi" : "Pengguna Teridentifikasi"}
-              </div>
-              <div className="space-y-2">
-                {displayMatches.map((m) => (
-                  <div
-                    key={m.face_id}
-                    className="bg-[#FCFCFA] rounded-[12px] border border-black/[0.08] p-3 flex items-center justify-between text-[13px]"
-                  >
-                    <div>
-                      <div className="font-medium text-[#171717]">{m.name}</div>
-                      {m.nim && <div className="font-mono text-[11px] text-[#8F8E8B] mt-0.5">{m.nim}</div>}
-                    </div>
-                    <div className="rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-[11.5px] font-medium px-2.5 py-0.5">
-                      {(m.similarity * 100).toFixed(1)}% Cocok
-                    </div>
-                  </div>
-                ))}
-                {displayMatches.length === 0 && (
-                  <div className="text-[12.5px] text-[#8F8E8B] italic">Belum ada kecocokan terverifikasi.</div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {isStudent && (
-            <div className="mt-8 pt-4 border-t border-black/[0.08]">
-              <button
-                onClick={handleNotMe}
-                disabled={reporting}
-                data-testid="not-my-photo-button"
-                className="w-full py-2.5 px-4 rounded-[10px] border border-red-200 bg-red-50/80 text-red-700 hover:bg-red-100 font-medium text-[13px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-              >
-                <UserX className="size-4 text-red-600" />
-                {reporting ? "Memproses..." : "Bukan Foto Saya"}
-              </button>
-              <p className="mt-2 text-[11px] text-[#8F8E8B] text-center leading-relaxed">
-                Tandai jika sistem salah mengenali Anda. Foto akan dikeluarkan dari galeri dan dicatat untuk evaluasi.
-              </p>
-            </div>
-          )}
-        </aside>
-      </div>
-    </div>
+          </section>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

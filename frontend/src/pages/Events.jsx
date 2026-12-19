@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { StackedCard } from "@/components/StackedCard";
 
-const ACCENTS = ["green", "cyan", "purple", "amber", "coral"];
+const ACCENTS = ["royal", "sky", "navy", "steel", "blue"];
 
 export default function Events() {
   const { user } = useAuth();
@@ -98,11 +98,11 @@ export default function Events() {
       {/* Header */}
       <div className="mb-7 sm:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="font-mono text-[11px] sm:text-[12px] text-[#8F8E8B] mb-2">Katalog Acara Kampus</div>
-          <h1 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
-            Daftar <span className="text-[#8F8E8B]">Acara</span>
+          <div className="font-mono text-[11px] sm:text-[12px] text-ink-faint mb-2">Katalog Acara Kampus</div>
+          <h1 className="text-[26px] sm:text-[40px] font-normal leading-[1.15] tracking-[-0.025em] text-ink">
+            Daftar <span className="text-ink-faint">Acara</span>
           </h1>
-          <p className="text-[13.5px] sm:text-[14px] text-[#6E6D6A] mt-2">
+          <p className="text-[13.5px] sm:text-[14px] text-ink-secondary mt-2">
             Daftar dokumentasi kegiatan, wisuda, seminar, dan agenda universitas.
           </p>
         </div>
@@ -122,11 +122,11 @@ export default function Events() {
       {/* Form Tambah Acara */}
       {open && canCreate && (
         <div className="mb-10">
-          <StackedCard accent="amber" category="Buat Agenda" meta="BARU" bodyClassName="p-6 sm:p-7">
+          <StackedCard accent="steel" category="Buat Agenda" meta="BARU" bodyClassName="p-6 sm:p-7">
             <form onSubmit={create} className="space-y-4" data-testid="create-event-form">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                     Nama Acara
                   </label>
                   <input
@@ -141,7 +141,7 @@ export default function Events() {
                 </div>
 
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                     Lokasi
                   </label>
                   <input
@@ -155,7 +155,7 @@ export default function Events() {
                 </div>
 
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                     Tanggal Pelaksanaan
                   </label>
                   <input
@@ -168,7 +168,7 @@ export default function Events() {
                 </div>
 
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                     Deskripsi Singkat
                   </label>
                   <input
@@ -199,9 +199,9 @@ export default function Events() {
       {/* Grid Acara (Cofounder 3-column Stacked Paper Cards) */}
       {events.length === 0 ? (
         <StackedCard accent="ink" category="Agenda Kosong" meta="0 acara" bodyClassName="p-14 text-center items-center">
-          <FolderKanban className="size-8 text-[#8F8E8B] mb-3" />
-          <div className="text-[18px] font-medium text-[#171717]">Belum ada acara</div>
-          <p className="text-[13.5px] text-[#6E6D6A] mt-1">
+          <FolderKanban className="size-8 text-ink-faint mb-3" />
+          <div className="text-[18px] font-medium text-ink">Belum ada acara</div>
+          <p className="text-[13.5px] text-ink-secondary mt-1">
             {canCreate ? "Klik tombol 'Buat Acara Baru' untuk menambahkan agenda." : "Belum ada agenda acara yang dipublikasikan."}
           </p>
         </StackedCard>
@@ -219,11 +219,11 @@ export default function Events() {
               description={e.description || "Dokumentasi kegiatan resmi dan candid kampus."}
               footerText="Buka acara"
             >
-              <div className="mt-5 pt-4 border-t border-black/[0.06] text-[12px] font-mono text-[#8F8E8B] space-y-1.5">
+              <div className="mt-5 pt-4 border-t border-black/[0.06] text-[12px] font-mono text-ink-faint space-y-1.5">
                 {(isAdmin || (user?.role === "panitia" && e.created_by === user?.id)) && (
-                  <div className="flex items-center justify-between gap-2 text-[#171717]">
+                  <div className="flex items-center justify-between gap-2 text-ink">
                     <div className="flex items-center gap-2 min-w-0">
-                      <User className="size-3.5 shrink-0 text-[#6E6D6A]" />
+                      <User className="size-3.5 shrink-0 text-ink-secondary" />
                       <span className="truncate font-medium">
                         {isAdmin
                           ? `Dibuat oleh: ${e.created_by_name || e.created_by_email || "Panitia"}`
@@ -236,7 +236,7 @@ export default function Events() {
                         onClick={(evObj) => openEditModal(evObj, e)}
                         data-testid={`edit-event-${e.id}`}
                         title="Edit nama & detail acara"
-                        className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-[#F5F5F2] hover:text-[#171717] grid place-items-center cursor-pointer"
+                        className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-ink-secondary hover:bg-paper hover:text-ink grid place-items-center cursor-pointer"
                       >
                         <Pencil className="size-3.5" />
                       </button>
@@ -247,7 +247,7 @@ export default function Events() {
                           onClick={(evObj) => handleDeleteEvent(evObj, e)}
                           data-testid={`delete-event-${e.id}`}
                           title="Hapus acara beserta fotonya"
-                          className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-[#6E6D6A] hover:bg-red-50 hover:text-red-600 hover:border-red-200 grid place-items-center disabled:opacity-50 cursor-pointer"
+                          className="size-7 rounded-[7px] border border-black/[0.1] bg-white text-ink-secondary hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 grid place-items-center disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -275,20 +275,22 @@ export default function Events() {
 
       {editingItem && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-[#FCFCFA] rounded-[16px] border border-black/[0.12] shadow-xl p-5 sm:p-6">
+          <div className="w-full max-w-lg bg-white rounded-[16px] border border-black/[0.12] shadow-xl p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-black/[0.06]">
-              <h3 className="text-[17px] font-medium text-[#171717]">Edit Acara</h3>
+              <h3 className="text-[17px] font-medium text-ink">Edit Acara</h3>
               <button
                 type="button"
+                data-android-dismiss=""
+                aria-label="Tutup"
                 onClick={() => setEditingItem(null)}
-                className="size-8 rounded-full hover:bg-black/[0.06] grid place-items-center text-[#6E6D6A] cursor-pointer"
+                className="size-8 rounded-full hover:bg-black/[0.06] grid place-items-center text-ink-secondary cursor-pointer"
               >
                 <X className="size-4" />
               </button>
             </div>
             <form onSubmit={handleSaveEdit} className="space-y-3.5">
               <div>
-                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1">
+                <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1">
                   Nama Acara *
                 </label>
                 <input
@@ -303,7 +305,7 @@ export default function Events() {
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1">
                     Lokasi
                   </label>
                   <input
@@ -314,7 +316,7 @@ export default function Events() {
                   />
                 </div>
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1">
                     Tanggal
                   </label>
                   <input
@@ -326,7 +328,7 @@ export default function Events() {
                 </div>
               </div>
               <div>
-                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1">
+                <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1">
                   Deskripsi Singkat
                 </label>
                 <input

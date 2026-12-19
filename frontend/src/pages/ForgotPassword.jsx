@@ -1,3 +1,4 @@
+import { isAndroid } from "@/mobile/platform";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import api, { formatApiError } from "@/lib/api";
@@ -95,10 +96,10 @@ export default function ForgotPassword() {
             alt="FODOC Foto Dokumentasi"
             className="h-12 sm:h-14 w-auto object-contain mb-3"
           />
-          <h1 className="text-[26px] sm:text-[30px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
+          <h1 className="text-[26px] sm:text-[30px] font-normal leading-[1.15] tracking-[-0.025em] text-ink">
             Lupa Kata Sandi
           </h1>
-          <p className="text-[13.5px] sm:text-[14px] text-[#6E6D6A] mt-1.5">
+          <p className="text-[13.5px] sm:text-[14px] text-ink-secondary mt-1.5">
             {step === 1
               ? "Kami kirim kode 6 digit ke email akun Anda untuk membuat kata sandi baru."
               : "Masukkan kode dari email dan buat kata sandi baru."}
@@ -106,7 +107,7 @@ export default function ForgotPassword() {
         </div>
 
         <StackedCard
-          accent="cyan"
+          accent="sky"
           category={step === 1 ? "Minta Kode Reset" : "Buat Kata Sandi Baru"}
           meta={step === 1 ? "LANGKAH 1/2 · EMAIL" : "LANGKAH 2/2 · KODE"}
           bodyClassName="p-5 sm:p-7"
@@ -114,23 +115,23 @@ export default function ForgotPassword() {
           {step === 1 ? (
             <form onSubmit={requestCode} className="space-y-4">
               <div>
-                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                   Alamat Email Akun
                 </label>
                 <div className="relative">
-                  <Mail className="size-4 text-[#8F8E8B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="size-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     data-testid="forgot-email-input"
                     type="email"
                     required
                     autoFocus
-                    placeholder="41523010007@student.mercubuana.ac.id"
+                    placeholder={isAndroid ? "nama@email.com" : "41523010007@student.mercubuana.ac.id"}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 text-[14px] font-mono placeholder:text-[#8F8E8B]"
+                    className="w-full pl-10 pr-3.5 py-2.5 text-[14px] font-mono placeholder:text-ink-faint"
                   />
                 </div>
-                <p className="mt-1 text-[11px] text-[#8F8E8B]">
+                <p className="mt-1 text-[11px] text-ink-faint">
                   Mahasiswa gunakan email{" "}
                   <span className="font-mono text-[#52524E]">&lt;NIM&gt;@student.mercubuana.ac.id</span>. Non-Mahasiswa
                   dan Panitia gunakan email yang dipakai saat daftar.
@@ -140,7 +141,7 @@ export default function ForgotPassword() {
               {error && (
                 <div
                   data-testid="forgot-error"
-                  className="rounded-[10px] border border-red-200 bg-red-50/80 text-[12.5px] text-red-700 p-3 leading-relaxed"
+                  className="rounded-[10px] border border-blue-200 bg-blue-50/80 text-[12.5px] text-blue-700 p-3 leading-relaxed"
                 >
                   {error}
                 </div>
@@ -161,8 +162,8 @@ export default function ForgotPassword() {
               <div
                 className={`rounded-[12px] border p-3.5 text-[12.5px] flex items-start gap-2.5 leading-relaxed ${
                   devMode
-                    ? "bg-amber-50 border-amber-200 text-amber-900"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    ? "bg-slate-50 border-slate-200 text-slate-900"
+                    : "bg-sky-50 border-sky-200 text-sky-900"
                 }`}
               >
                 <Mail className="size-4 shrink-0 mt-0.5" />
@@ -170,11 +171,11 @@ export default function ForgotPassword() {
               </div>
 
               <div>
-                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-2">
+                <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-2">
                   Kode Reset 6 Digit
                 </label>
                 <div className="relative">
-                  <KeyRound className="size-4 text-[#8F8E8B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <KeyRound className="size-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     data-testid="forgot-otp-input"
                     type="text"
@@ -189,17 +190,17 @@ export default function ForgotPassword() {
                     className="w-full pl-10 pr-4 py-3 text-center font-mono text-[22px] font-semibold tracking-[0.35em] placeholder:tracking-[0.25em] placeholder:text-[#C5C4C0]"
                   />
                 </div>
-                <p className="mt-1.5 text-[11.5px] text-[#8F8E8B] text-center">
-                  Dikirim ke <span className="font-mono text-[#171717] break-all">{email}</span> (berlaku 10 menit)
+                <p className="mt-1.5 text-[11.5px] text-ink-faint text-center">
+                  Dikirim ke <span className="font-mono text-ink break-all">{email}</span> (berlaku 10 menit)
                 </p>
               </div>
 
               <div>
-                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                   Kata Sandi Baru (Minimal 6 Karakter)
                 </label>
                 <div className="relative">
-                  <Lock className="size-4 text-[#8F8E8B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="size-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     data-testid="forgot-new-password-input"
                     type={showPassword ? "text" : "password"}
@@ -209,12 +210,12 @@ export default function ForgotPassword() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-11 py-2.5 text-[14px] placeholder:text-[#8F8E8B]"
+                    className="w-full pl-10 pr-11 py-2.5 text-[14px] placeholder:text-ink-faint"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 size-8 grid place-items-center rounded-[8px] text-[#6E6D6A] hover:text-[#171717] cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 size-8 grid place-items-center rounded-[8px] text-ink-secondary hover:text-ink cursor-pointer"
                     title={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                   >
                     {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -223,11 +224,11 @@ export default function ForgotPassword() {
               </div>
 
               <div>
-                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                   Ulangi Kata Sandi Baru
                 </label>
                 <div className="relative">
-                  <Lock className="size-4 text-[#8F8E8B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="size-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     data-testid="forgot-confirm-password-input"
                     type={showPassword ? "text" : "password"}
@@ -237,18 +238,18 @@ export default function ForgotPassword() {
                     placeholder="••••••••"
                     value={password2}
                     onChange={(e) => setPassword2(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 text-[14px] placeholder:text-[#8F8E8B]"
+                    className="w-full pl-10 pr-3.5 py-2.5 text-[14px] placeholder:text-ink-faint"
                   />
                 </div>
                 {password2 && password !== password2 && (
-                  <p className="mt-1 text-[11.5px] text-red-600">Konfirmasi kata sandi belum sama.</p>
+                  <p className="mt-1 text-[11.5px] text-blue-600">Konfirmasi kata sandi belum sama.</p>
                 )}
               </div>
 
               {error && (
                 <div
                   data-testid="forgot-error"
-                  className="rounded-[10px] border border-red-200 bg-red-50/80 text-[12.5px] text-red-700 p-3 leading-relaxed"
+                  className="rounded-[10px] border border-blue-200 bg-blue-50/80 text-[12.5px] text-blue-700 p-3 leading-relaxed"
                 >
                   {error}
                 </div>
@@ -280,7 +281,7 @@ export default function ForgotPassword() {
                     setStep(1);
                     setError("");
                   }}
-                  className="inline-flex items-center gap-1 text-[#6E6D6A] hover:text-[#171717] cursor-pointer"
+                  className="inline-flex items-center gap-1 text-ink-secondary hover:text-ink cursor-pointer"
                 >
                   <ArrowLeft className="size-3.5" />
                   Ganti email
@@ -289,7 +290,7 @@ export default function ForgotPassword() {
                   type="button"
                   disabled={cooldown > 0 || sending}
                   onClick={() => requestCode()}
-                  className="font-medium text-[#171717] hover:underline disabled:text-[#8F8E8B] disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+                  className="font-medium text-ink hover:underline disabled:text-ink-faint disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
                 >
                   {sending ? "Mengirim..." : cooldown > 0 ? `Kirim ulang (${cooldown}d)` : "Kirim Ulang Kode"}
                 </button>
@@ -297,9 +298,9 @@ export default function ForgotPassword() {
             </form>
           )}
 
-          <div className="mt-6 pt-5 border-t border-black/[0.06] text-center text-[13px] text-[#6E6D6A]">
+          <div className="mt-6 pt-5 border-t border-black/[0.06] text-center text-[13px] text-ink-secondary">
             Sudah ingat kata sandi?{" "}
-            <Link to="/login" className="text-[#171717] font-medium underline underline-offset-4 hover:text-[#6E6D6A]">
+            <Link to="/login" className="text-ink font-medium underline underline-offset-4 hover:text-ink-secondary">
               Masuk
             </Link>
           </div>

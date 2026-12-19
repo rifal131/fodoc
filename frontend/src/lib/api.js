@@ -1,3 +1,4 @@
+import { isAndroid } from "@/mobile/platform";
 import axios from "axios";
 
 const isBrowser = typeof window !== "undefined";
@@ -19,6 +20,8 @@ export const UPLOADS_BASE = `${BACKEND_URL}`;
 
 export function fileSrc(url, width) {
   if (!url) return "";
+  // Preserve externally hosted thumbnails without attaching a FODOC token.
+  if (/^https?:\/\//i.test(url)) return url;
   const t = localStorage.getItem("fodoc_token");
   const params = new URLSearchParams();
   if (t) params.set("auth", t);
@@ -30,7 +33,8 @@ export function fileSrc(url, width) {
 
 const api = axios.create({
   baseURL: API_BASE,
-  withCredentials: true,
+  withCredentials: !isAndroid,
+  ...(isAndroid && { timeout: 60000 }),
 });
 
 // Mirror token in header too so cross-domain cookies that get stripped still work.

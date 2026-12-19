@@ -1,3 +1,5 @@
+import { isAndroid } from "@/mobile/platform";
+import { MobileLayout, Account, Welcome } from "@/mobile/MobileLayout";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import "@/App.css";
@@ -25,19 +27,30 @@ import { PENGGUNA_FOTO } from "@/lib/roles";
 function HomeRouter() {
   const { loading } = useAuth();
   if (loading) return null;
-  return <Landing />;
+  return isAndroid ? <Welcome /> : <Landing />;
 }
+
+function WebLayout({ children }) {
+  return (
+    <div className="min-h-screen flex flex-col bg-paper text-ink overflow-x-clip">
+      <Navbar />
+      <main className="flex-1 w-full min-w-0">{children}</main>
+      <Footer />
+    </div>
+  );
+}
+
+const Layout = isAndroid ? MobileLayout : WebLayout;
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <NotificationProvider>
-        <div className="min-h-screen flex flex-col bg-[#F5F5F2] text-[#171717] overflow-x-clip">
-          <Navbar />
-          <main className="flex-1 w-full min-w-0">
+          <Layout>
             <Routes>
               <Route path="/" element={<HomeRouter />} />
+              {isAndroid && <Route path="/account" element={<Protected><Account /></Protected>} />}
               <Route path="/team" element={<Team />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -56,10 +69,8 @@ export default function App() {
               <Route path="/admin" element={<Protected roles={["admin"]}><Admin /></Protected>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </main>
-          <Footer />
-          <Toaster position="bottom-right" richColors closeButton />
-        </div>
+          </Layout>
+          <Toaster position={isAndroid ? "top-center" : "bottom-right"} richColors closeButton />
         </NotificationProvider>
       </BrowserRouter>
     </AuthProvider>

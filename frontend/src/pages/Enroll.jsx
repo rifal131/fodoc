@@ -1,3 +1,4 @@
+import { isAndroid } from "@/mobile/platform";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -244,22 +245,30 @@ export default function Enroll() {
   const slotErrorEntries = SLOT_TAGS.filter((s) => slotErrors[s.angle]);
 
   return (
-    <div className="bg-[#F5F5F2] min-h-[calc(100vh-4rem)] py-6 sm:py-12" data-testid="enroll-page">
+    <div className="bg-paper min-h-[calc(100vh-4rem)] py-6 sm:py-12" data-testid="enroll-page" data-mode={mode}>
       <div className="max-w-[780px] mx-auto px-3.5 sm:px-8">
+        {isAndroid ? (
+          <div className="fd-scan-title">
+            <h1>Verifikasi wajah</h1>
+            <p>Ambil tiga pose wajah dari depan, kanan, dan kiri.</p>
+          </div>
+        ) : (
         <div className="text-center mb-6 sm:mb-7">
-          <div className="font-mono text-[11px] sm:text-[12px] text-[#8F8E8B] mb-2">
+          <div className="font-mono text-[11px] sm:text-[12px] text-ink-faint mb-2">
             Verifikasi Wajah Terstandar · 3 Pose (Depan, Kanan, Kiri)
           </div>
-          <h1 className="text-[26px] sm:text-[38px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
-            Verifikasi <span className="text-[#8F8E8B]">Profil Wajah</span>
+          <h1 className="text-[26px] sm:text-[38px] font-normal leading-[1.15] tracking-[-0.025em] text-ink">
+            Verifikasi <span className="text-ink-faint">Profil Wajah</span>
           </h1>
-          <p className="text-[#6E6D6A] text-[13.5px] sm:text-[14px] mt-2 max-w-lg mx-auto">
+          <p className="text-ink-secondary text-[13.5px] sm:text-[14px] mt-2 max-w-lg mx-auto">
             Rekam langsung lewat kamera atau unggah 3 foto wajah berbeda:{" "}
-            <span className="text-[#171717] font-medium">(1) Depan</span>,{" "}
-            <span className="text-[#171717] font-medium">(2) Kanan</span>, dan{" "}
-            <span className="text-[#171717] font-medium">(3) Kiri</span>.
+            <span className="text-ink font-medium">(1) Depan</span>,{" "}
+            <span className="text-ink font-medium">(2) Kanan</span>, dan{" "}
+            <span className="text-ink font-medium">(3) Kiri</span>.
           </p>
         </div>
+
+        )}
 
         {/* Mode Switcher: Kamera Langsung vs Unggah 3 Foto */}
         <div className="flex justify-center mb-5 sm:mb-6">
@@ -277,8 +286,8 @@ export default function Enroll() {
               data-testid="enroll-mode-camera"
               className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-2 text-[12.5px] sm:text-[13px] font-medium transition-all cursor-pointer ${
                 mode === "camera"
-                  ? "bg-[#171717] text-white shadow-xs"
-                  : "text-[#6E6D6A] hover:text-[#171717]"
+                  ? "bg-ink text-white shadow-xs"
+                  : "text-ink-secondary hover:text-ink"
               }`}
             >
               <Camera className="size-3.5 shrink-0" />
@@ -293,8 +302,8 @@ export default function Enroll() {
               data-testid="enroll-mode-upload"
               className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-2 text-[12.5px] sm:text-[13px] font-medium transition-all cursor-pointer ${
                 mode === "upload"
-                  ? "bg-[#171717] text-white shadow-xs"
-                  : "text-[#6E6D6A] hover:text-[#171717]"
+                  ? "bg-ink text-white shadow-xs"
+                  : "text-ink-secondary hover:text-ink"
               }`}
             >
               <Upload className="size-3.5 shrink-0" />
@@ -305,13 +314,13 @@ export default function Enroll() {
 
         {needsReEnroll && !busy && (
           <div
-            className="mb-6 rounded-[14px] bg-amber-50 border border-amber-200 p-4 text-amber-900 text-[13px] flex items-start gap-3"
+            className="mb-6 rounded-[14px] bg-slate-50 border border-slate-200 p-4 text-slate-900 text-[13px] flex items-start gap-3"
             data-testid="needs-re-enrollment-banner"
           >
-            <ShieldAlert className="size-5 text-amber-700 shrink-0 mt-0.5" />
+            <ShieldAlert className="size-5 text-slate-700 shrink-0 mt-0.5" />
             <div>
               <div className="font-medium mb-0.5">Perlu Registrasi Ulang Wajah</div>
-              <p className="text-[12.5px] text-amber-800/90 leading-relaxed">
+              <p className="text-[12.5px] text-slate-800/90 leading-relaxed">
                 Profil acuan wajib memiliki tepat 3 pose seimbang (Depan, Kanan, dan Kiri). Silakan lengkapi melalui kamera langsung atau unggah 3 foto di bawah ini.
               </p>
             </div>
@@ -321,20 +330,20 @@ export default function Enroll() {
         {enrolled && !needsReEnroll && !busy && (
           <div className="mb-6 flex justify-center">
             <div
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[12px] px-4 py-1.5"
+              className="inline-flex items-center gap-2 rounded-full bg-sky-50 border border-sky-200 text-sky-800 font-mono text-[12px] px-4 py-1.5"
               data-testid="already-enrolled-badge"
             >
-              <CheckCircle2 className="size-3.5 shrink-0" /> 3 Pose Terdaftar — Anda dapat memperbarui kapan saja
+              <CheckCircle2 className="size-3.5 shrink-0" /> {isAndroid ? "Tiga pose sudah terdaftar" : "3 Pose Terdaftar — Anda dapat memperbarui kapan saja"}
             </div>
           </div>
         )}
 
         {mode === "camera" ? (
           <StackedCard
-            accent="cyan"
+            accent="sky"
             category="Kamera Verifikasi"
             meta="3 Pose"
-            bodyClassName="p-4 sm:p-8 bg-[#171717] text-white border-black/20"
+            bodyClassName="p-4 sm:p-8 bg-ink text-white border-black/20"
           >
             <div className="flex flex-col items-center">
               <FaceScanner
@@ -354,7 +363,7 @@ export default function Enroll() {
                     setScanKey((k) => k + 1);
                   }}
                   data-testid="rescan-button"
-                  className="mt-6 sm:mt-8 w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[10px] bg-white text-[#171717] hover:bg-[#F5F5F2] font-medium text-[13px] px-5 py-2.5 transition-colors shadow-md cursor-pointer"
+                  className="mt-6 sm:mt-8 w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[10px] bg-white text-ink hover:bg-paper font-medium text-[13px] px-5 py-2.5 transition-colors shadow-md cursor-pointer"
                 >
                   <RotateCcw className="size-4" /> Ambil Ulang Pose Kamera
                 </button>
@@ -367,21 +376,21 @@ export default function Enroll() {
               accent="emerald"
               category="Unggah Foto Verifikasi"
               meta="Depan · Kanan · Kiri"
-              bodyClassName="p-4 sm:p-7 bg-[#FCFCFA]"
+              bodyClassName="p-4 sm:p-7 bg-white"
             >
               <div className="space-y-6">
                 {failed && errorMessage && (
                   <div
-                    className="rounded-[12px] bg-red-50 border border-red-200 p-4 text-red-900 flex items-start gap-3"
+                    className="rounded-[12px] bg-blue-50 border border-blue-200 p-4 text-blue-900 flex items-start gap-3"
                     data-testid="upload-error-banner"
                   >
-                    <AlertTriangle className="size-5 text-red-600 shrink-0 mt-0.5" />
+                    <AlertTriangle className="size-5 text-blue-600 shrink-0 mt-0.5" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13.5px] font-semibold text-red-800 mb-1">
+                      <div className="text-[13.5px] font-semibold text-blue-800 mb-1">
                         Verifikasi Gagal: Silakan Upload Ulang Foto yang Salah
                       </div>
                       {slotErrorEntries.length > 0 ? (
-                        <ul className="space-y-1.5 text-[12.5px] text-red-800/95 leading-relaxed list-disc pl-4">
+                        <ul className="space-y-1.5 text-[12.5px] text-blue-800/95 leading-relaxed list-disc pl-4">
                           {slotErrorEntries.map((s) => (
                             <li key={s.angle}>
                               <span className="font-semibold">Slot {s.label}:</span> {slotErrors[s.angle]}
@@ -389,7 +398,7 @@ export default function Enroll() {
                           ))}
                         </ul>
                       ) : (
-                        <p className="text-[12.5px] text-red-800/90 leading-relaxed break-words">
+                        <p className="text-[12.5px] text-blue-800/90 leading-relaxed break-words">
                           {errorMessage}
                         </p>
                       )}
@@ -411,7 +420,7 @@ export default function Enroll() {
                     onClick={handleClearUploads}
                     disabled={busy || uploadReadyCount === 0}
                     data-testid="upload-reset-button"
-                    className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-black/15 bg-white hover:bg-[#F5F5F2] text-[#52524E] font-medium text-[13px] px-4 py-2.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-black/15 bg-white hover:bg-paper text-[#52524E] font-medium text-[13px] px-4 py-2.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Trash2 className="size-4" />
                     Hapus Semua Pilihan

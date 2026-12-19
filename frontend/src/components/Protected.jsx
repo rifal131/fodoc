@@ -1,3 +1,4 @@
+import { homePath, isAndroid } from "@/mobile/platform";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
@@ -12,9 +13,9 @@ export default function Protected({ roles, children }) {
       </div>
     );
   }
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to={isAndroid ? "/" : "/login"} replace />;
   if (roles && !roles.includes(user.role)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={isAndroid ? homePath(user) : "/dashboard"} replace />;
   }
   return children;
 }

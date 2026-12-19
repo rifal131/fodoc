@@ -1,3 +1,4 @@
+import { isAndroid } from "@/mobile/platform";
 import { useEffect, useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -230,33 +231,33 @@ export default function Register() {
       <div className="min-h-[80vh] max-w-[1100px] mx-auto px-4 sm:px-8 py-10 sm:py-14 flex items-center justify-center">
         <div className="w-full max-w-[460px]">
           <StackedCard
-            accent="amber"
+            accent="steel"
             category="Permohonan Panitia Terkirim"
             meta="MENUNGGU ACC ADMIN"
             bodyClassName="p-6 sm:p-8 text-center"
           >
-            <div className="size-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 grid place-items-center mx-auto mb-4">
+            <div className="size-14 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 grid place-items-center mx-auto mb-4">
               <Clock className="size-7" />
             </div>
-            <h1 className="text-[22px] sm:text-[25px] font-medium tracking-[-0.02em] text-[#171717]">
+            <h1 className="text-[22px] sm:text-[25px] font-medium tracking-[-0.02em] text-ink">
               Menunggu Persetujuan Admin
             </h1>
-            <p className="text-[13.5px] text-[#6E6D6A] mt-2 leading-relaxed">
+            <p className="text-[13.5px] text-ink-secondary mt-2 leading-relaxed">
               {pendingInfo.message}
             </p>
 
-            <div className="mt-5 rounded-[12px] bg-[#F5F5F2] border border-black/[0.08] p-4 text-left space-y-2 text-[12.5px]">
+            <div className="mt-5 rounded-[12px] bg-paper border border-black/[0.08] p-4 text-left space-y-2 text-[12.5px]">
               <div className="flex justify-between gap-2">
-                <span className="text-[#8F8E8B]">Nama</span>
-                <span className="font-medium text-[#171717] text-right">{pendingInfo.name}</span>
+                <span className="text-ink-faint">Nama</span>
+                <span className="font-medium text-ink text-right">{pendingInfo.name}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#8F8E8B]">Email</span>
-                <span className="font-mono text-[#171717] text-right break-all">{pendingInfo.email}</span>
+                <span className="text-ink-faint">Email</span>
+                <span className="font-mono text-ink text-right break-all">{pendingInfo.email}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#8F8E8B]">Kepanitiaan / Unit</span>
-                <span className="font-medium text-[#171717] text-right">{pendingInfo.organization}</span>
+                <span className="text-ink-faint">Kepanitiaan / Unit</span>
+                <span className="font-medium text-ink text-right">{pendingInfo.organization}</span>
               </div>
             </div>
 
@@ -289,10 +290,10 @@ export default function Register() {
             alt="FODOC Foto Dokumentasi"
             className="h-12 sm:h-14 w-auto object-contain mb-3"
           />
-          <h1 className="text-[26px] sm:text-[30px] font-normal leading-[1.15] tracking-[-0.025em] text-[#171717]">
+          <h1 className="text-[26px] sm:text-[30px] font-normal leading-[1.15] tracking-[-0.025em] text-ink">
             Daftar Akun Baru
           </h1>
-          <p className="text-[13.5px] sm:text-[14px] text-[#6E6D6A] mt-1.5">
+          <p className="text-[13.5px] sm:text-[14px] text-ink-secondary mt-1.5">
             {role === "mahasiswa"
               ? "Khusus mahasiswa aktif Universitas Mercu Buana yang terdaftar pada data kampus."
               : role === "non_mahasiswa"
@@ -302,14 +303,15 @@ export default function Register() {
         </div>
 
         {/* Cofounder Soft Pill Role Switcher */}
-        <div className="mb-5 grid grid-cols-3 gap-1 sm:gap-1.5 p-1 bg-black/[0.05] rounded-[12px] border border-black/[0.06]">
+        <div aria-label="Jenis akun" className="fd-roles mb-5 grid grid-cols-3 gap-1 sm:gap-1.5 p-1 bg-black/[0.05] rounded-[12px] border border-black/[0.06]">
           <button
             type="button"
+            aria-pressed={role === "mahasiswa"}
             onClick={() => handleRoleSwitch("mahasiswa")}
             className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-1.5 sm:px-3 rounded-[9px] text-[12px] sm:text-[13px] leading-tight text-center transition-all cursor-pointer ${
               role === "mahasiswa"
-                ? "bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
-                : "text-[#6E6D6A] hover:text-[#171717]"
+                ? "bg-white text-ink font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
+                : "text-ink-secondary hover:text-ink"
             }`}
           >
             <Users className="size-3.5 shrink-0 hidden sm:block" />
@@ -318,11 +320,12 @@ export default function Register() {
           <button
             type="button"
             data-testid="register-role-non-mahasiswa"
+            aria-pressed={role === "non_mahasiswa"}
             onClick={() => handleRoleSwitch("non_mahasiswa")}
             className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-1.5 sm:px-3 rounded-[9px] text-[12px] sm:text-[13px] leading-tight text-center transition-all cursor-pointer ${
               role === "non_mahasiswa"
-                ? "bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
-                : "text-[#6E6D6A] hover:text-[#171717]"
+                ? "bg-white text-ink font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
+                : "text-ink-secondary hover:text-ink"
             }`}
           >
             <UserRound className="size-3.5 shrink-0 hidden sm:block" />
@@ -330,11 +333,12 @@ export default function Register() {
           </button>
           <button
             type="button"
+            aria-pressed={role === "panitia"}
             onClick={() => handleRoleSwitch("panitia")}
             className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-1.5 sm:px-3 rounded-[9px] text-[12px] sm:text-[13px] leading-tight text-center transition-all cursor-pointer ${
               role === "panitia"
-                ? "bg-white text-[#171717] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
-                : "text-[#6E6D6A] hover:text-[#171717]"
+                ? "bg-white text-ink font-medium shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-black/[0.06]"
+                : "text-ink-secondary hover:text-ink"
             }`}
           >
             <Camera className="size-3.5 shrink-0 hidden sm:block" />
@@ -343,7 +347,7 @@ export default function Register() {
         </div>
 
         <StackedCard
-          accent={role === "mahasiswa" ? "cyan" : role === "non_mahasiswa" ? "purple" : "amber"}
+          accent={role === "mahasiswa" ? "sky" : role === "non_mahasiswa" ? "navy" : "steel"}
           category={
             role === "mahasiswa"
               ? otpStep
@@ -370,8 +374,8 @@ export default function Register() {
               <div
                 className={`rounded-[12px] border p-3.5 text-[12.5px] flex items-start gap-2.5 leading-relaxed ${
                   otpDevMode
-                    ? "bg-amber-50 border-amber-200 text-amber-900"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    ? "bg-slate-50 border-slate-200 text-slate-900"
+                    : "bg-sky-50 border-sky-200 text-sky-900"
                 }`}
               >
                 <Mail className="size-4 shrink-0 mt-0.5" />
@@ -384,11 +388,11 @@ export default function Register() {
               </div>
 
               <div>
-                <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-2">
+                <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-2">
                   Masukkan 6 Digit Kode OTP
                 </label>
                 <div className="relative">
-                  <KeyRound className="size-4 text-[#8F8E8B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <KeyRound className="size-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     data-testid="register-otp-input"
                     type="text"
@@ -403,15 +407,15 @@ export default function Register() {
                     className="w-full pl-10 pr-4 py-3 text-center font-mono text-[22px] font-semibold tracking-[0.35em] placeholder:tracking-[0.25em] placeholder:text-[#C5C4C0]"
                   />
                 </div>
-                <p className="mt-1.5 text-[11.5px] text-[#8F8E8B] text-center">
-                  Dikirim ke <span className="font-mono text-[#171717]">{email}</span> (berlaku 5 menit)
+                <p className="mt-1.5 text-[11.5px] text-ink-faint text-center">
+                  Dikirim ke <span className="font-mono text-ink">{email}</span> (berlaku 5 menit)
                 </p>
               </div>
 
               {error && (
                 <div
                   data-testid="register-error"
-                  className="rounded-[10px] border border-red-200 bg-red-50/80 text-[12.5px] text-red-700 p-3 leading-relaxed"
+                  className="rounded-[10px] border border-blue-200 bg-blue-50/80 text-[12.5px] text-blue-700 p-3 leading-relaxed"
                 >
                   {error}
                 </div>
@@ -443,7 +447,7 @@ export default function Register() {
                     setOtpStep(false);
                     setError("");
                   }}
-                  className="inline-flex items-center gap-1 text-[#6E6D6A] hover:text-[#171717] cursor-pointer"
+                  className="inline-flex items-center gap-1 text-ink-secondary hover:text-ink cursor-pointer"
                 >
                   <ArrowLeft className="size-3.5" />
                   Ubah data
@@ -453,7 +457,7 @@ export default function Register() {
                   type="button"
                   disabled={otpCooldown > 0 || sendingOtp}
                   onClick={handleRequestOtp}
-                  className="font-medium text-[#171717] hover:underline disabled:text-[#8F8E8B] disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+                  className="font-medium text-ink hover:underline disabled:text-ink-faint disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
                 >
                   {sendingOtp
                     ? "Mengirim..."
@@ -466,24 +470,24 @@ export default function Register() {
           ) : (
             <>
               {role === "mahasiswa" ? (
-                <div className="mb-4 rounded-[11px] bg-[#F5F5F2] border border-black/[0.08] p-3 text-[12px] text-[#52524E] flex items-start gap-2.5 leading-relaxed">
-                  <Building2 className="size-4 text-[#171717] shrink-0 mt-0.5" />
+                <div className="mb-4 rounded-[11px] bg-paper border border-black/[0.08] p-3 text-[12px] text-[#52524E] flex items-start gap-2.5 leading-relaxed">
+                  <Building2 className="size-4 text-ink shrink-0 mt-0.5" />
                   <div>
-                    Wajib terdaftar sebagai mahasiswa aktif <strong className="text-[#171717]">UNIVERSITAS MERCU BUANA</strong>, menggunakan email{" "}
-                    <span className="font-mono text-[#171717] font-medium">&lt;NIM&gt;@{STUDENT_DOMAIN}</span>, dan memverifikasi kode OTP 6 digit di email.
+                    Wajib terdaftar sebagai mahasiswa aktif <strong className="text-ink">UNIVERSITAS MERCU BUANA</strong>, menggunakan email{" "}
+                    <span className="font-mono text-ink font-medium">&lt;NIM&gt;@{STUDENT_DOMAIN}</span>, dan memverifikasi kode OTP 6 digit di email.
                   </div>
                 </div>
               ) : role === "non_mahasiswa" ? (
-                <div className="mb-4 rounded-[11px] bg-[#F5F5F2] border border-black/[0.08] p-3 text-[12px] text-[#52524E] flex items-start gap-2.5 leading-relaxed">
-                  <UserRound className="size-4 text-[#171717] shrink-0 mt-0.5" />
+                <div className="mb-4 rounded-[11px] bg-paper border border-black/[0.08] p-3 text-[12px] text-[#52524E] flex items-start gap-2.5 leading-relaxed">
+                  <UserRound className="size-4 text-ink shrink-0 mt-0.5" />
                   <div>
                     Cukup isi nama, kategori, email (Gmail atau email lain), dan kata sandi. Setelah daftar, Anda{" "}
-                    <strong className="text-[#171717]">langsung diarahkan ke verifikasi profil wajah</strong> agar foto acara yang memuat wajah Anda bisa ditemukan.
+                    <strong className="text-ink">langsung diarahkan ke verifikasi profil wajah</strong> agar foto acara yang memuat wajah Anda bisa ditemukan.
                   </div>
                 </div>
               ) : (
-                <div className="mb-4 rounded-[11px] bg-amber-50 border border-amber-200 p-3 text-[12px] text-amber-900 flex items-start gap-2.5 leading-relaxed">
-                  <AlertTriangle className="size-4 text-amber-700 shrink-0 mt-0.5" />
+                <div className="mb-4 rounded-[11px] bg-slate-50 border border-slate-200 p-3 text-[12px] text-slate-900 flex items-start gap-2.5 leading-relaxed">
+                  <AlertTriangle className="size-4 text-slate-700 shrink-0 mt-0.5" />
                   <div>
                     Untuk menjaga keamanan dokumentasi kampus, pendaftaran Panitia akan dikirim ke <strong>Admin untuk ditinjau &amp; di-ACC</strong> terlebih dahulu sebelum bisa login dan mengunggah foto.
                   </div>
@@ -492,7 +496,7 @@ export default function Register() {
 
               <form onSubmit={submit} className="space-y-4">
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                     {role === "mahasiswa"
                       ? "Nama Lengkap Mahasiswa"
                       : role === "non_mahasiswa"
@@ -515,13 +519,13 @@ export default function Register() {
                       setName(e.target.value);
                       setStudentCheck(null);
                     }}
-                    className="w-full px-3.5 py-2.5 text-[14px] placeholder:text-[#8F8E8B]"
+                    className="w-full px-3.5 py-2.5 text-[14px] placeholder:text-ink-faint"
                   />
                 </div>
 
                 {role === "mahasiswa" ? (
                   <div className="space-y-2">
-                    <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block">
+                    <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block">
                       NIM (Nomor Induk Mahasiswa)
                     </label>
                     <div className="flex flex-col sm:flex-row gap-2">
@@ -542,7 +546,7 @@ export default function Register() {
                             setEmail("");
                           }
                         }}
-                        className="flex-1 px-3.5 py-2.5 text-[14px] font-mono placeholder:text-[#8F8E8B]"
+                        className="flex-1 px-3.5 py-2.5 text-[14px] font-mono placeholder:text-ink-faint"
                       />
                       <button
                         type="button"
@@ -564,19 +568,19 @@ export default function Register() {
                       <div
                         className={`rounded-[10px] border p-2.5 text-[12px] flex items-start gap-2 leading-snug ${
                           studentCheck.valid
-                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                            : "bg-red-50 border-red-200 text-red-700"
+                            ? "bg-sky-50 border-sky-200 text-sky-800"
+                            : "bg-blue-50 border-blue-200 text-blue-700"
                         }`}
                       >
                         {studentCheck.valid ? (
-                          <CheckCircle2 className="size-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="size-4 text-sky-600 shrink-0 mt-0.5" />
                         ) : (
-                          <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
+                          <AlertTriangle className="size-4 text-blue-600 shrink-0 mt-0.5" />
                         )}
                         <div>
                           <div className="font-medium">{studentCheck.message}</div>
                           {studentCheck.valid && studentCheck.prodi && (
-                            <div className="font-mono text-[11px] mt-0.5 text-emerald-700">
+                            <div className="font-mono text-[11px] mt-0.5 text-sky-700">
                               {studentCheck.kampus} · {studentCheck.prodi} ({studentCheck.status})
                             </div>
                           )}
@@ -586,11 +590,11 @@ export default function Register() {
                   </div>
                 ) : role === "non_mahasiswa" ? (
                   <div>
-                    <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                    <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                       Kategori *
                     </label>
                     <div className="relative">
-                      <Tag className="size-4 text-[#8F8E8B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Tag className="size-4 text-ink-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <select
                         data-testid="register-kategori-select"
                         required
@@ -612,7 +616,7 @@ export default function Register() {
                 ) : (
                   <>
                     <div>
-                      <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                      <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                         Asal Kepanitiaan / Unit / Organisasi *
                       </label>
                       <input
@@ -622,12 +626,12 @@ export default function Register() {
                         placeholder="misal: Panitia Wisuda 2026 / BEM Fasilkom / Humas UMB"
                         value={nim}
                         onChange={(e) => setNim(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-[14px] placeholder:text-[#8F8E8B]"
+                        className="w-full px-3.5 py-2.5 text-[14px] placeholder:text-ink-faint"
                       />
                     </div>
 
                     <div>
-                      <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                      <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                         Keterangan / Acara yang Didokumentasikan
                       </label>
                       <textarea
@@ -635,14 +639,14 @@ export default function Register() {
                         placeholder="misal: Dokumentasi Seminar Nasional & Wisuda Fakultas Ilmu Komputer UMB"
                         value={committeeReason}
                         onChange={(e) => setCommitteeReason(e.target.value)}
-                        className="w-full px-3.5 py-2 text-[13.5px] placeholder:text-[#8F8E8B]"
+                        className="w-full px-3.5 py-2 text-[13.5px] placeholder:text-ink-faint"
                       />
                     </div>
                   </>
                 )}
 
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                     {role === "mahasiswa"
                       ? `Email Mahasiswa (@${STUDENT_DOMAIN})`
                       : role === "non_mahasiswa"
@@ -655,19 +659,19 @@ export default function Register() {
                     required
                     placeholder={
                       role === "mahasiswa"
-                        ? expectedEmail || `41523010007@${STUDENT_DOMAIN}`
+                        ? expectedEmail || (isAndroid ? "Otomatis dari NIM" : `41523010007@${STUDENT_DOMAIN}`)
                         : role === "non_mahasiswa"
                         ? "nama@gmail.com"
                         : "panitia@mercubuana.ac.id"
                     }
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-[14px] font-mono placeholder:text-[#8F8E8B]"
+                    className="w-full px-3.5 py-2.5 text-[14px] font-mono placeholder:text-ink-faint"
                   />
                   {role === "mahasiswa" && (
-                    <p className="mt-1 text-[11px] text-[#8F8E8B]">
+                    <p className="mt-1 text-[11px] text-ink-faint">
                       Otomatis mengikuti format{" "}
-                      <span className="font-mono text-[#171717]">
+                      <span className="font-mono text-ink">
                         {expectedEmail || `<NIM>@${STUDENT_DOMAIN}`}
                       </span>
                     </p>
@@ -675,7 +679,7 @@ export default function Register() {
                 </div>
 
                 <div>
-                  <label className="font-mono text-[11px] uppercase tracking-wider text-[#6E6D6A] block mb-1.5">
+                  <label className="font-mono text-[11px] uppercase tracking-wider text-ink-secondary block mb-1.5">
                     Kata Sandi (Minimal 6 Karakter)
                   </label>
                   <input
@@ -686,14 +690,14 @@ export default function Register() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-[14px] placeholder:text-[#8F8E8B]"
+                    className="w-full px-3.5 py-2.5 text-[14px] placeholder:text-ink-faint"
                   />
                 </div>
 
                 {error && (
                   <div
                     data-testid="register-error"
-                    className="rounded-[10px] border border-red-200 bg-red-50/80 text-[12.5px] text-red-700 p-3 leading-relaxed"
+                    className="rounded-[10px] border border-blue-200 bg-blue-50/80 text-[12.5px] text-blue-700 p-3 leading-relaxed"
                   >
                     {error}
                   </div>
@@ -736,29 +740,29 @@ export default function Register() {
             </>
           )}
 
-          <div className="mt-6 pt-5 border-t border-black/[0.06] text-center text-[13px] text-[#6E6D6A]">
+          <div className="mt-6 pt-5 border-t border-black/[0.06] text-center text-[13px] text-ink-secondary">
             Sudah memiliki akun?{" "}
-            <Link to="/login" className="text-[#171717] font-medium underline underline-offset-4 hover:text-[#6E6D6A]">
+            <Link to="/login" className="text-ink font-medium underline underline-offset-4 hover:text-ink-secondary">
               Masuk
             </Link>
           </div>
         </StackedCard>
 
         <div className="mt-6 text-center">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#8F8E8B]">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-faint">
             {role === "mahasiswa" ? (
               <>
-                <ShieldCheck className="size-3.5 text-emerald-700 shrink-0" />
+                <ShieldCheck className="size-3.5 text-sky-700 shrink-0" />
                 Verifikasi Email OTP 6 Digit · Universitas Mercu Buana
               </>
             ) : role === "non_mahasiswa" ? (
               <>
-                <Camera className="size-3.5 text-[#171717] shrink-0" />
+                <Camera className="size-3.5 text-ink shrink-0" />
                 Tanpa OTP · Langsung verifikasi profil wajah 3 pose
               </>
             ) : (
               <>
-                <UserCheck className="size-3.5 text-[#171717] shrink-0" />
+                <UserCheck className="size-3.5 text-ink shrink-0" />
                 Akses unggah foto panitia aktif setelah disetujui (ACC) Admin
               </>
             )}
