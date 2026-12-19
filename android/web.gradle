@@ -1,0 +1,70 @@
+// Package a separate production bundle. The normal frontend/build directory is untouched.
+def web = rootProject.file('../frontend')
+def bundle = layout.buildDirectory.dir('generated/web')
+def model = rootProject.layout.buildDirectory.file('face_landmarker.task')
+
+def prepareModel = tasks.register('prepareModel') {
+    outputs.file(model)
+    doLast {
+        def file = model.get().asFile
+        def expected = '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff'
+        def valid = { file.isFile() && java.security.MessageDigest.getInstance('SHA-256')
+                .digest(file.bytes).encodeHex().toString() == expected }
+        if (!valid()) {
+            def url = new URL('https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task')
+            url.withInputStream { stream -> file.withOutputStream { it << stream } }
+        }
+        if (!valid()) throw new GradleException("Checksum model wajah tidak sesuai.")
+    }
+}
+
+def buildWeb = tasks.register('buildWeb', Exec) {
+    workingDir web
+    inputs.files(fileTree(web) {
+        include 'src/**', 'public/**', '*.config.js', 'package.json', 'yarn.lock', '.env.production'
+        exclude 'public/app/**'
+    })
+    inputs.property 'backend', project.fodocOrigin
+    inputs.property 'web', project.fodocWeb
+    inputs.property 'versionCode', android.defaultConfig.versionCode
+    inputs.property 'versionName', android.defaultConfig.versionName
+    outputs.dir bundle
+    environment 'BUILD_PATH', bundle.get().asFile.absolutePath
+    environment 'PUBLIC_URL', '/'
+    environment 'REACT_APP_ANDROID', 'true'
+    environment 'REACT_APP_BACKEND_URL', project.fodocOrigin
+    environment 'REACT_APP_WEB_URL', project.fodocWeb
+    environment 'REACT_APP_ANDROID_VERSION_CODE', android.defaultConfig.versionCode.toString()
+    environment 'REACT_APP_ANDROID_VERSION_NAME', android.defaultConfig.versionName
+    environment 'GENERATE_SOURCEMAP', 'false'
+    environment 'INLINE_RUNTIME_CHUNK', 'false'
+    commandLine 'node', 'node_modules/@craco/craco/dist/bin/craco.js', 'build'
+    doLast {
+        // Font and WASM are loaded from the APK, including during cold start.
+        def html = new File(bundle.get().asFile, 'index.html')
+        def localPage = html.getText('UTF-8')
+                .replaceAll(/<script>[^<]*<\/script>/, '')
+        html.setText(localPage, 'UTF-8')
+    }
+}
+
+def collectWeb = tasks.register('collectWeb', Sync) {
+    dependsOn prepareModel, buildWeb
+    // The published APK lives in public/app for the website only; never pack it into itself.
+    from(bundle) { exclude 'app/**' }
+    into layout.buildDirectory.dir('generated/assetsForApp')
+    into('vision') {
+        from model
+        from new File(web, 'node_modules/@mediapipe/tasks-vision/wasm')
+    }
+}
+
+def collectIcon = tasks.register('collectIcon', Sync) {
+    from new File(web, 'public/images/fodoc-logo.png')
+    rename { 'fodoc.png' }
+    into layout.buildDirectory.dir('generated/resForApp/drawable-nodpi')
+}
+
+android.sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/assetsForApp')
+android.sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/resForApp')
+tasks.named('preBuild').configure { dependsOn collectIcon, collectWeb }

@@ -1,0 +1,2 @@
+Kotak wajah langsung tampil saat foto dibuka
+Pemberitahuan otomatis saat ada versi aplikasi terbaru

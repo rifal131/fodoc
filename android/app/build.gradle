@@ -1,0 +1,63 @@
+plugins {
+    id 'com.android.application'
+}
+
+def production = new Properties()
+rootProject.file('../frontend/.env.production').withInputStream { production.load(it) }
+def backend = providers.gradleProperty('fodocBackend').getOrElse(production.getProperty('REACT_APP_BACKEND_URL'))
+if (!(backend ==~ /https:\/\/[A-Za-z0-9.-]+(:\d+)?/)) {
+    throw new GradleException('Alamat server FODOC harus berupa origin HTTPS tanpa path.')
+}
+// Website that hosts /app/android.json and the newest APK for the in-app update prompt.
+def site = providers.gradleProperty('fodocWeb').getOrElse(production.getProperty('REACT_APP_WEB_URL', 'https://fodoc.app'))
+if (!(site ==~ /https:\/\/[A-Za-z0-9.-]+(:\d+)?/)) {
+    throw new GradleException('Alamat website FODOC harus berupa origin HTTPS tanpa path.')
+}
+def keys = new Properties()
+def signingFile = new File(System.getProperty('user.home'), '.android/fodoc/signing.properties')
+if (signingFile.exists()) signingFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'id.ac.mercubuana.fodoc'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'id.ac.mercubuana.fodoc'
+        minSdk 26
+        targetSdk 35
+        versionCode 4
+        versionName '1.2.0'
+        buildConfigField 'String', 'BACKEND', '"' + backend + '"'
+        buildConfigField 'String', 'WEB', '"' + site + '"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (signingFile.exists()) {
+            release {
+                storeFile new File(signingFile.parentFile, keys.storeFile)
+                storePassword keys.storePassword
+                keyAlias keys.keyAlias
+                keyPassword keys.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingFile.exists()) signingConfig signingConfigs.release
+        }
+        debug {
+            applicationIdSuffix '.debug'
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+
+ext.fodocOrigin = backend
+ext.fodocWeb = site
+apply from: rootProject.file('web.gradle')

@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
 import { isPenggunaFoto, userRoleLabel } from "@/lib/roles";
 import { homePath } from "./platform";
+import UpdatePrompt from "./UpdatePrompt";
 import "./mobile.css";
 
 const photoTabs = [
@@ -147,6 +148,7 @@ export function MobileLayout({ children }) {
           ))}
         </nav>
       )}
+      <UpdatePrompt />
     </div>
   );
 }

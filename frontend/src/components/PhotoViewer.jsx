@@ -109,7 +109,8 @@ export default function PhotoViewer({
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
-  const [boxes, setBoxes] = useState(false);
+  // Face boxes are visible as soon as a photo opens; the ScanFace button still hides them.
+  const [boxes, setBoxes] = useState(true);
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [notice, setNotice] = useState("");
