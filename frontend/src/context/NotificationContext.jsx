@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { NewPhotoToast } from "@/components/NewPhotoToast";
 import { isPenggunaFoto } from "@/lib/roles";
+import { syncNative } from "@/mobile/platform";
 
 const POLL_MS = 20000;
 const NotifCtx = createContext({ items: [], unread: 0, reload: () => {} });
@@ -22,6 +23,8 @@ export function NotificationProvider({ children }) {
     try {
       const { data } = await api.get("/me/notifications");
       setItems(data);
+      // Already visible in the app, so the Android background check will not pop them up again.
+      syncNative({ type: "seen", ids: data.map((n) => n.id) });
       if (seen.current === null) {
         seen.current = new Set(data.map((n) => n.id));
         return;

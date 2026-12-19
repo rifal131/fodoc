@@ -25,6 +25,16 @@ Script membuat rilis, memeriksa tanda tangan APK, lalu menyalin hasilnya ke `and
 
 **Penting untuk pembaruan aplikasi.** Simpan cadangan pribadi direktori `%USERPROFILE%\.android\fodoc` beserta `release.p12` dan `signing.properties`. File tersebut memuat kunci dan kata sandi. Bagikan hanya APK. Gunakan kembali kunci yang sama dan naikkan `versionCode` di `android/app/build.gradle` saat membuat pembaruan.
 
+## Notifikasi foto baru
+
+Mulai versi 1.3.0, aplikasi menampilkan notifikasi Android (muncul di atas layar) ketika ada foto baru yang memuat wajah pengguna, walaupun aplikasi sedang ditutup. Saat pertama kali masuk, Android 13 ke atas meminta izin notifikasi. Pilih **Izinkan**.
+
+- Pemeriksaan berjalan di latar belakang kira-kira setiap 1 menit. Dua tugas latar belakang bergantian menjadwalkan satu sama lain, dan tugas cadangan setiap 15 menit menyalakan ulang rantai itu kalau Android sempat menghentikannya.
+- Android tetap bisa menunda pemeriksaan saat HP lama diam dengan layar mati (mode Doze) atau saat aplikasi jarang dibuka. Di HP Xiaomi, Oppo, dan Vivo, atur baterai FODOC ke **Tanpa batasan** agar pemeriksaan tidak dimatikan.
+- Ketika aplikasi sedang dibuka, pemberitahuan muncul sebagai kartu di dalam aplikasi, jadi tidak muncul dua kali.
+- Notifikasi hanya untuk akun Mahasiswa dan Non-Mahasiswa. Pemeriksaan berhenti saat keluar akun atau saat sesi login berakhir (12 jam setelah masuk). Buka aplikasi dan masuk lagi untuk mengaktifkannya kembali.
+- Ketuk notifikasi untuk membuka Galeri Pribadi.
+
 ## Merilis versi baru
 
 Aplikasi versi 1.2.0 ke atas memeriksa `https://fodoc.app/app/android.json` setiap kali dibuka. Jika `versionCode` di sana lebih besar dari versi yang terpasang, muncul jendela **Versi baru tersedia** dengan tombol **Unduh versi terbaru**. Tombol itu membuka `https://fodoc.app/app/FODOC.apk` di browser HP. Setelah unduhan selesai, pengguna membuka berkasnya dan memilih **Perbarui**. Data akun tetap ada karena APK ditandatangani dengan kunci yang sama.

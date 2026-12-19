@@ -1,10 +1,10 @@
 {
-    "versionCode":  4,
-    "versionName":  "1.2.0",
+    "versionCode":  5,
+    "versionName":  "1.3.0",
     "url":  "/app/FODOC.apk",
     "minVersionCode":  0,
     "notes":  [
-                  "Kotak wajah langsung tampil saat foto dibuka",
-                  "Pemberitahuan otomatis saat ada versi aplikasi terbaru"
+                  "Notifikasi foto baru muncul di atas layar walau aplikasi sedang ditutup (dicek kira-kira tiap 1 menit)",
+                  "Ketuk notifikasi untuk langsung membuka Galeri Pribadi"
               ]
 }

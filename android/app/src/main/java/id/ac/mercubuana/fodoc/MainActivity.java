@@ -30,7 +30,8 @@ import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://" + WebViewAssetLoader.DEFAULT_DOMAIN;
-    private static final int CAMERA = 10, PICK_FILE = 11, SAVE_FILE = 12;
+    static final String EXTRA_PATH = "id.ac.mercubuana.fodoc.PATH";
+    private static final int CAMERA = 10, PICK_FILE = 11, SAVE_FILE = 12, NOTIFY = 13;
     private WebView web;
     private PermissionRequest camera;
     private ValueCallback<Uri[]> picker;
@@ -100,8 +101,42 @@ public final class MainActivity extends Activity {
                     (view, message, origin, mainFrame, proxy) -> {
                         if (mainFrame && export == null) saveFile(message.getData());
                     });
+            // Login token and shown notification ids for the background photo check.
+            WebViewCompat.addWebMessageListener(web, "FodocSession", Collections.singleton(ORIGIN),
+                    (view, message, origin, mainFrame, proxy) -> {
+                        if (mainFrame && message.getData() != null
+                                && PhotoNotifier.handleMessage(getApplicationContext(), message.getData())) {
+                            askNotifications();
+                        }
+                    });
         }
-        web.loadUrl(ORIGIN + "/");
+        web.loadUrl(ORIGIN + startPath(getIntent()));
+    }
+
+    // Tapping a photo notification opens the gallery; other apps can only pick from this list.
+    private static String startPath(Intent intent) {
+        String path = intent == null ? null : intent.getStringExtra(EXTRA_PATH);
+        return "/gallery".equals(path) || "/notifications".equals(path) ? path : "/";
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String path = startPath(intent);
+        if (!"/".equals(path)) {
+            web.evaluateJavascript("window.history.pushState(null, '', '" + path + "');"
+                    + "window.dispatchEvent(new PopStateEvent('popstate'));", null);
+        }
+    }
+
+    // Android 13+ needs permission before notifications can pop up. Ask once after login.
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        var prefs = getPreferences(MODE_PRIVATE);
+        if (prefs.getBoolean("askedNotifications", false)) return;
+        prefs.edit().putBoolean("askedNotifications", true).apply();
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
     }
 
     // Only the APK published on the FODOC website may leave the app, opened in the phone's browser.
@@ -216,8 +251,19 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() { handleBack(); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onPause() {
+        PhotoNotifier.appVisible = false;
+        PhotoNotifier.scheduleNext(getApplicationContext(), 0); // check soon after leaving the app
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        PhotoNotifier.appVisible = true;
+        PhotoNotifier.clearShown(this);
+    }
 
     @Override protected void onDestroy() {
         finishCameraRequest(false);

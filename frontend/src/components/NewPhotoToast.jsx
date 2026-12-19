@@ -4,7 +4,7 @@ import { fileSrc } from "@/lib/api";
 export const NewPhotoToast = ({ n, onOpen, onClose }) => (
   <div
     data-testid="new-photo-toast"
-    className="w-[360px] bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden flex animate-[pop_300ms_ease-out]"
+    className="w-[360px] max-w-[calc(100vw-32px)] bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden flex animate-[pop_300ms_ease-out]"
   >
     <div className="w-24 shrink-0 bg-slate-900 relative">
       {n.photo_url ? (

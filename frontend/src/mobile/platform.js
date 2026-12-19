@@ -11,6 +11,11 @@ export const appVersion = {
 // Public website that hosts /app/android.json and the latest APK.
 export const WEB_URL = (process.env.REACT_APP_WEB_URL || "https://fodoc.app").replace(/\/+$/, "");
 
+// Lets the Android app show "foto baru" notifications while it is closed (see PhotoNotifier.java).
+export function syncNative(payload) {
+  if (isAndroid && window.FodocSession) window.FodocSession.postMessage(JSON.stringify(payload));
+}
+
 export function saveDocument(payload) {
   if (!window.FodocFiles) {
     toast.error("Perbarui Android System WebView untuk menyimpan berkas.");

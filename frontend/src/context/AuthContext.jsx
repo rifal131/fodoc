@@ -1,4 +1,4 @@
-import { isAndroid } from "@/mobile/platform";
+import { isAndroid, syncNative } from "@/mobile/platform";
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import api from "@/lib/api";
 
@@ -30,6 +30,14 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // Android: hand the session to the app so it can check for new photos in the background.
+  useEffect(() => {
+    if (!isAndroid || loading) return;
+    syncNative(user
+      ? { type: "session", token: localStorage.getItem("fodoc_token") || "", role: user.role, id: user.id }
+      : { type: "session", token: "" });
+  }, [user, loading]);
 
   const userId = user ? user.id : null;
   const leaving = useRef(false);
